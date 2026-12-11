@@ -1121,16 +1121,18 @@ impl MultiVerseApp {
                 });
 
                 ui.add_space(4.0);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(
-                        RichText::new(format!(
-                            "{}: {}",
-                            l.t("Thư mục riêng", "Isolated dir"),
-                            st.apps_install_dir.display()
-                        ))
-                        .size(10.5)
-                        .color(p.text_muted),
-                    );
+                ui.horizontal(|ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(format!(
+                                "{}: {}",
+                                l.t("Thư mục riêng", "Isolated dir"),
+                                st.apps_install_dir.display()
+                            ))
+                            .size(10.5)
+                            .color(p.text_muted),
+                        );
+                    });
                 });
             });
 
@@ -2345,33 +2347,35 @@ impl MultiVerseApp {
                         );
                     }
                     ui.add_space(12.0);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Lưu PIN mới", "Save PIN"))
-                                        .strong()
-                                        .color(Color32::WHITE),
+                    ui.horizontal(|ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Lưu PIN mới", "Save PIN"))
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(p.primary_bg)
+                                    .min_size(Vec2::new(105.0, 32.0)),
                                 )
-                                .fill(p.primary_bg)
-                                .min_size(Vec2::new(105.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            save = true;
-                        }
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                .clicked()
+                            {
+                                save = true;
+                            }
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .min_size(Vec2::new(72.0, 32.0)),
                                 )
-                                .fill(p.btn_sec_bg)
-                                .min_size(Vec2::new(72.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            close = true;
-                        }
+                                .clicked()
+                            {
+                                close = true;
+                            }
+                        });
                     });
                 },
             );
@@ -2459,33 +2463,35 @@ impl MultiVerseApp {
                         );
                     }
                     ui.add_space(12.0);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Đặt lại PIN", "Reset PIN"))
-                                        .strong()
-                                        .color(Color32::WHITE),
+                    ui.horizontal(|ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Đặt lại PIN", "Reset PIN"))
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(p.primary_bg)
+                                    .min_size(Vec2::new(100.0, 32.0)),
                                 )
-                                .fill(p.primary_bg)
-                                .min_size(Vec2::new(100.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            reset = true;
-                        }
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                .clicked()
+                            {
+                                reset = true;
+                            }
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .min_size(Vec2::new(72.0, 32.0)),
                                 )
-                                .fill(p.btn_sec_bg)
-                                .min_size(Vec2::new(72.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            close = true;
-                        }
+                                .clicked()
+                            {
+                                close = true;
+                            }
+                        });
                     });
                 },
             );
@@ -2552,33 +2558,35 @@ impl MultiVerseApp {
                         );
                     }
                     ui.add_space(12.0);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Lưu tên", "Save"))
-                                        .strong()
-                                        .color(Color32::WHITE),
+                    ui.horizontal(|ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Lưu tên", "Save"))
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(p.primary_bg)
+                                    .min_size(Vec2::new(90.0, 32.0)),
                                 )
-                                .fill(p.primary_bg)
-                                .min_size(Vec2::new(90.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            save = true;
-                        }
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                .clicked()
+                            {
+                                save = true;
+                            }
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .min_size(Vec2::new(72.0, 32.0)),
                                 )
-                                .fill(p.btn_sec_bg)
-                                .min_size(Vec2::new(72.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            close = true;
-                        }
+                                .clicked()
+                            {
+                                close = true;
+                            }
+                        });
                     });
                 },
             );
@@ -2753,31 +2761,33 @@ impl MultiVerseApp {
                 }
 
                 ui.add_space(12.0);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add(
-                            Button::new(
-                                RichText::new(l.t("Lưu thiết lập", "Save Settings"))
-                                    .strong()
-                                    .color(Color32::WHITE),
+                ui.horizontal(|ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add(
+                                Button::new(
+                                    RichText::new(l.t("Lưu thiết lập", "Save Settings"))
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(p.primary_bg)
+                                .min_size(Vec2::new(112.0, 32.0)),
                             )
-                            .fill(p.primary_bg)
-                            .min_size(Vec2::new(112.0, 32.0)),
-                        )
-                        .clicked()
-                    {
-                        save = true;
-                    }
-                    if ui
-                        .add(
-                            Button::new(RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text))
-                                .fill(p.btn_sec_bg)
-                                .min_size(Vec2::new(72.0, 32.0)),
-                        )
-                        .clicked()
-                    {
-                        close = true;
-                    }
+                            .clicked()
+                        {
+                            save = true;
+                        }
+                        if ui
+                            .add(
+                                Button::new(RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text))
+                                    .fill(p.btn_sec_bg)
+                                    .min_size(Vec2::new(72.0, 32.0)),
+                            )
+                            .clicked()
+                        {
+                            close = true;
+                        }
+                    });
                 });
             });
 
@@ -2978,33 +2988,35 @@ impl MultiVerseApp {
                         ),
                     );
                     ui.add_space(12.0);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Gỡ bỏ", "Remove"))
-                                        .strong()
-                                        .color(Color32::WHITE),
+                    ui.horizontal(|ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Gỡ bỏ", "Remove"))
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(Color32::from_rgb(220, 38, 38))
+                                    .min_size(Vec2::new(84.0, 32.0)),
                                 )
-                                .fill(Color32::from_rgb(220, 38, 38))
-                                .min_size(Vec2::new(84.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            confirm = true;
-                        }
-                        if ui
-                            .add(
-                                Button::new(
-                                    RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                .clicked()
+                            {
+                                confirm = true;
+                            }
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("Hủy", "Cancel")).color(p.btn_sec_text),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .min_size(Vec2::new(72.0, 32.0)),
                                 )
-                                .fill(p.btn_sec_bg)
-                                .min_size(Vec2::new(72.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            close = true;
-                        }
+                                .clicked()
+                            {
+                                close = true;
+                            }
+                        });
                     });
                 },
             );
@@ -3091,35 +3103,37 @@ impl MultiVerseApp {
                     }
 
                     ui.add_space(12.0);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui
-                            .add_enabled(
-                                !self.update_downloading,
-                                Button::new(
-                                    RichText::new(l.t("Tải & Cài đặt (.msi)", "Download & Install"))
-                                        .strong()
-                                        .color(Color32::WHITE),
+                    ui.horizontal(|ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add_enabled(
+                                    !self.update_downloading,
+                                    Button::new(
+                                        RichText::new(l.t("Tải & Cài đặt (.msi)", "Download & Install"))
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(p.success_bg)
+                                    .min_size(Vec2::new(150.0, 32.0)),
                                 )
-                                .fill(p.success_bg)
-                                .min_size(Vec2::new(150.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            start_dl = true;
-                        }
-                        if ui
-                            .add_enabled(
-                                !self.update_downloading,
-                                Button::new(
-                                    RichText::new(l.t("Để sau", "Later")).color(p.btn_sec_text),
+                                .clicked()
+                            {
+                                start_dl = true;
+                            }
+                            if ui
+                                .add_enabled(
+                                    !self.update_downloading,
+                                    Button::new(
+                                        RichText::new(l.t("Để sau", "Later")).color(p.btn_sec_text),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .min_size(Vec2::new(76.0, 32.0)),
                                 )
-                                .fill(p.btn_sec_bg)
-                                .min_size(Vec2::new(76.0, 32.0)),
-                            )
-                            .clicked()
-                        {
-                            close = true;
-                        }
+                                .clicked()
+                            {
+                                close = true;
+                            }
+                        });
                     });
                 });
 
@@ -3149,21 +3163,23 @@ impl MultiVerseApp {
                         }),
                 );
                 ui.add_space(14.0);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add(
-                            Button::new(
-                                RichText::new(l.t("Đóng", "Close"))
-                                    .strong()
-                                    .color(Color32::WHITE),
+                ui.horizontal(|ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add(
+                                Button::new(
+                                    RichText::new(l.t("Đóng", "Close"))
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(p.primary_bg)
+                                .min_size(Vec2::new(82.0, 32.0)),
                             )
-                            .fill(p.primary_bg)
-                            .min_size(Vec2::new(82.0, 32.0)),
-                        )
-                        .clicked()
-                    {
-                        close = true;
-                    }
+                            .clicked()
+                        {
+                            close = true;
+                        }
+                    });
                 });
             });
             if close {

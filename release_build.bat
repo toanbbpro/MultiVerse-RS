@@ -7,7 +7,7 @@ if "%PROJECT_ROOT:~-1%"=="\" set "PROJECT_ROOT=%PROJECT_ROOT:~0,-1%"
 cd /d "%PROJECT_ROOT%"
 
 echo ============================================================
-echo   MULTI VERSE RS v2.1.1 - CARGO TEST, RELEASE ^& INNO SETUP
+echo   MULTI VERSE RS v2.1.2 - CARGO TEST, RELEASE ^& INNO SETUP
 echo ============================================================
 echo Project: "%PROJECT_ROOT%"
 echo.
