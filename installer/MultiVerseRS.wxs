@@ -1,0 +1,55 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Multi Verse RS"
+    Manufacturer="toanbbpro"
+    Version="$(var.Version)"
+    UpgradeCode="8D7F2B4E-9C31-4A8B-B6A2-51E9F4C0D201"
+    Scope="perMachine"
+    InstallerVersion="500">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Multi Verse RS is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.DistDir)\assets\icons\app_icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Multi Verse RS">
+        <Directory Id="AssetsFolder" Name="assets" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Component Id="MainExecutable" Directory="INSTALLFOLDER" Guid="3E9A14B2-71C4-4D08-9F52-84C31A6E0B19">
+      <File Id="MainExe" Source="$(var.DistDir)\Multi Verse RS.exe" KeyPath="yes">
+        <Shortcut
+          Id="StartMenuShortcut"
+          Directory="ProgramMenuFolder"
+          Name="Multi Verse RS"
+          Description="Multi Verse RS - Isolated Windows App Clone Launcher"
+          Icon="AppIcon.ico"
+          WorkingDirectory="INSTALLFOLDER"
+          Advertise="yes" />
+        <Shortcut
+          Id="DesktopShortcut"
+          Directory="DesktopFolder"
+          Name="Multi Verse RS"
+          Description="Multi Verse RS - Isolated Windows App Clone Launcher"
+          Icon="AppIcon.ico"
+          WorkingDirectory="INSTALLFOLDER"
+          Advertise="yes" />
+      </File>
+    </Component>
+
+    <ComponentGroup Id="AppAssets" Directory="AssetsFolder">
+      <Files Include="$(var.DistDir)\assets\**" />
+    </ComponentGroup>
+
+    <Feature Id="MainFeature" Title="Multi Verse RS" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentGroupRef Id="AppAssets" />
+    </Feature>
+  </Package>
+</Wix>

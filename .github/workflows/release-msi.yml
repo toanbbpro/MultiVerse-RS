@@ -1,0 +1,81 @@
+name: Release MSI Installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-msi:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test
+
+      - name: Build Rust release binary
+        run: cargo build --release
+
+      - name: Prepare dist directory and embed app icon
+        shell: pwsh
+        run: |
+          $distDir = Join-Path $PWD "dist\Multi Verse RS"
+          New-Item -ItemType Directory -Path "$distDir\assets\icons" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$distDir\assets\bg" -Force | Out-Null
+
+          Copy-Item "target\release\multi_verse_rs.exe" "$distDir\Multi Verse RS.exe" -Force
+          & "target\release\multi_verse_rs.exe" --embed-icon "$distDir\Multi Verse RS.exe" "assets\icons\app_icon.ico"
+
+          Copy-Item "assets\icons\*" "$distDir\assets\icons\" -Recurse -Force
+          if (Test-Path "assets\bg") {
+            Copy-Item "assets\bg\*" "$distDir\assets\bg\" -Recurse -Force
+          }
+
+      - name: Install WiX v5 CLI
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Build MSI installer
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v2.0.0" }
+          if ($tag -match '^v?(\d+\.\d+\.\d+)') {
+            $msiVersion = $Matches[1]
+          } else {
+            $msiVersion = "2.0.0"
+          }
+
+          $distDir = (Resolve-Path "dist\Multi Verse RS").Path
+          $outMsi = "dist\MultiVerseRS_${tag}_x64.msi"
+          wix build "installer\MultiVerseRS.wxs" -arch x64 -d "Version=$msiVersion" -d "DistDir=$distDir" -o $outMsi
+
+          if (-not (Test-Path $outMsi)) {
+            throw "MSI output was not created: $outMsi"
+          }
+          Write-Output "Built MSI: $outMsi"
+          "MSI_PATH=$outMsi" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiVerseRS-MSI
+          path: ${{ env.MSI_PATH }}
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.MSI_PATH }}
+          generate_release_notes: true
