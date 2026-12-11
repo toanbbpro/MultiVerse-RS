@@ -1,12 +1,12 @@
 <div align="center">
 
-# Multi Verse RS `v2.0.0`
+# Multi Verse RS `v2.1.0`
 
 **Chạy nhiều bản clone độc lập của bất kỳ ứng dụng Windows nào — viết lại hoàn toàn bằng Rust.**
 
 [English](README.md) · [Tiếng Việt](README-vn.md)
 
-[![Phiên bản](https://img.shields.io/badge/version-2.0.0-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
+[![Phiên bản](https://img.shields.io/badge/version-2.1.0-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Nền tảng](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
 
@@ -34,6 +34,7 @@
   - Quét Windows Registry (`HKLM`/`HKCU` Uninstall) & Start Menu trên luồng nền mượt mà.
   - Trích xuất icon `.exe` độ phân giải cao (`SHGetImageList` Jumbo/ExtraLarge) và nhúng `.ico` trực tiếp vào tài nguyên PE của tệp `.exe` (`BeginUpdateResourceW`).
 - **Song ngữ Anh – Việt & 3 giao diện**: Nút chuyển nhanh **`VI / EN`** ngay trên thanh tiêu đề và trong Cài đặt, hỗ trợ giao diện **Sáng**, **Tối**, và **Nền mờ (Blur)**.
+- **Tự động cập nhật (Auto-Update `.msi`)**: Tự kiểm tra bản mới trên GitHub Releases ở luồng nền bằng WinHTTP gốc của Windows (không thêm crate mạng ngoài), tải file `.msi` và chạy `msiexec /passive` nâng cấp đè mà vẫn giữ nguyên toàn bộ clone & mã PIN.
 
 ---
 
@@ -65,8 +66,8 @@ cargo test
 ### Tự động xuất bộ cài `.msi` (GitHub Actions)
 Chỉ cần tạo và push tag dạng `v*`, workflow `.github/workflows/release-msi.yml` sẽ tự chạy test, build bản Release, đóng gói `MultiVerseRS_<tag>_x64.msi` bằng WiX v5 và đăng lên **GitHub Releases**:
 ```powershell
-git tag v2.0.0
-git push origin v2.0.0
+git tag v2.1.0
+git push origin v2.1.0
 ```
 
 ### Tham số dòng lệnh (CLI)

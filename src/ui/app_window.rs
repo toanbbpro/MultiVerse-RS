@@ -7,6 +7,7 @@ use crate::ui::dialogs::{
 };
 use crate::ui::icons::IconCache;
 use crate::ui::theme::{apply_egui_visuals, ThemeMode, ThemePalette};
+use crate::updater::{self, UpdateInfo};
 use crate::vault::exe_scanner::InstalledAppInfo;
 use crate::vault::sandbox::VaultAppView;
 use crate::{APP_NAME, APP_VERSION};
@@ -73,6 +74,15 @@ pub struct MultiVerseApp {
     backup_include_auth: bool,
     status_toast: Option<(String, std::time::Instant)>,
 
+    // Auto-updater state
+    update_available: Option<UpdateInfo>,
+    update_checking: bool,
+    update_check_rx: Option<Receiver<(bool, Result<Option<UpdateInfo>, String>)>>,
+    update_downloading: bool,
+    update_download_rx: Option<Receiver<Result<std::path::PathBuf, String>>>,
+    update_status_msg: String,
+    update_modal_open: bool,
+
     // Modals
     change_pin: ChangePinState,
     forgot_pin: ForgotPinState,
@@ -94,7 +104,7 @@ impl MultiVerseApp {
         let win_startup_status = Self::default_startup_status(win_startup_enabled, saved_lang);
         let hello_status = controller.get_windows_hello_status(saved_lang);
 
-        Self {
+        let mut app = Self {
             controller,
             theme: saved_theme,
             lang: saved_lang,
@@ -119,6 +129,13 @@ impl MultiVerseApp {
             win_startup_status,
             backup_include_auth: false,
             status_toast: None,
+            update_available: None,
+            update_checking: false,
+            update_check_rx: None,
+            update_downloading: false,
+            update_download_rx: None,
+            update_status_msg: String::new(),
+            update_modal_open: false,
             change_pin: ChangePinState::default(),
             forgot_pin: ForgotPinState::default(),
             rename_modal: RenameAppState::default(),
@@ -126,7 +143,9 @@ impl MultiVerseApp {
             in_app_unlock: InAppUnlockState::default(),
             remove_confirm: RemoveAppConfirmState::default(),
             alert: AlertDialogState::default(),
-        }
+        };
+        app.start_update_check(false);
+        app
     }
 
     fn default_startup_status(enabled: bool, l: Lang) -> String {
@@ -181,12 +200,110 @@ impl MultiVerseApp {
         });
     }
 
-    fn poll_background_tasks(&mut self) {
+    fn start_update_check(&mut self, manual: bool) {
+        if self.update_checking {
+            return;
+        }
+        self.update_checking = true;
+        if manual {
+            self.update_status_msg = self
+                .lang
+                .t("Đang kiểm tra bản cập nhật...", "Checking for updates...")
+                .into();
+        }
+        let (tx, rx) = mpsc::channel();
+        self.update_check_rx = Some(rx);
+        thread::spawn(move || {
+            let res = updater::check_for_update(APP_VERSION);
+            let _ = tx.send((manual, res));
+        });
+    }
+
+    fn start_update_download(&mut self, info: UpdateInfo) {
+        if self.update_downloading {
+            return;
+        }
+        self.update_downloading = true;
+        self.update_status_msg = self
+            .lang
+            .t("Đang tải bộ cài .msi...", "Downloading .msi installer...")
+            .into();
+        let (tx, rx) = mpsc::channel();
+        self.update_download_rx = Some(rx);
+        thread::spawn(move || {
+            let _ = tx.send(updater::download_and_launch_msi(&info));
+        });
+    }
+
+    fn poll_background_tasks(&mut self, ctx: &egui::Context) {
         if let Some(rx) = &self.scan_rx {
             if let Ok(apps) = rx.try_recv() {
                 self.installed_apps = apps;
                 self.scanning_installed = false;
                 self.scan_rx = None;
+            }
+        }
+        if let Some(rx) = &self.update_check_rx {
+            if let Ok((manual, res)) = rx.try_recv() {
+                self.update_checking = false;
+                self.update_check_rx = None;
+                let l = self.lang;
+                match res {
+                    Ok(Some(info)) => {
+                        self.update_status_msg = format!(
+                            "{}: {} ({:.2} MB)",
+                            l.t("Có bản mới", "Update available"),
+                            info.tag,
+                            info.size_bytes as f64 / (1024.0 * 1024.0)
+                        );
+                        self.update_available = Some(info);
+                        if manual {
+                            self.update_modal_open = true;
+                        }
+                    }
+                    Ok(None) => {
+                        self.update_available = None;
+                        if manual {
+                            self.update_status_msg = l
+                                .t(
+                                    "Bạn đang dùng phiên bản mới nhất.",
+                                    "You are on the latest version.",
+                                )
+                                .into();
+                        }
+                    }
+                    Err(e) => {
+                        if manual {
+                            self.update_status_msg = format!(
+                                "{}: {}",
+                                l.t("Không kiểm tra được cập nhật", "Update check failed"),
+                                e
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(rx) = &self.update_download_rx {
+            if let Ok(res) = rx.try_recv() {
+                self.update_downloading = false;
+                self.update_download_rx = None;
+                let l = self.lang;
+                match res {
+                    Ok(_) => {
+                        self.controller.lock_vault(true);
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                    Err(e) => {
+                        self.update_status_msg = format!(
+                            "{}: {}",
+                            l.t("Lỗi tải bản cập nhật", "Update download failed"),
+                            e
+                        );
+                        self.alert
+                            .show_error(l.t("Cập nhật phần mềm", "Software Update"), e);
+                    }
+                }
             }
         }
     }
@@ -365,6 +482,32 @@ impl MultiVerseApp {
                             .clicked()
                         {
                             self.set_lang(l.toggled());
+                        }
+
+                        // Subtle Update available badge in title bar
+                        if let Some(ref upd) = self.update_available {
+                            let badge_lbl = format!("⬆ {}", upd.tag);
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(badge_lbl)
+                                            .size(11.0)
+                                            .strong()
+                                            .color(p.chip_ok_text),
+                                    )
+                                    .fill(p.chip_ok_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.chip_ok_border))
+                                    .corner_radius(CornerRadius::same(7))
+                                    .min_size(Vec2::new(66.0, 28.0)),
+                                )
+                                .on_hover_text(l.t(
+                                    "Có bản cập nhật mới — bấm để tải và cài đặt",
+                                    "New version available — click to download & install",
+                                ))
+                                .clicked()
+                            {
+                                self.update_modal_open = true;
+                            }
                         }
                     });
                 });
@@ -1939,16 +2082,92 @@ impl MultiVerseApp {
             });
 
         ui.add_space(12.0);
-        ui.label(
-            RichText::new(format!(
-                "{} v{} — {}",
-                APP_NAME,
-                APP_VERSION,
-                l.t("Bản viết lại hoàn toàn bằng Rust Native", "Pure Rust Native Edition")
-            ))
-            .size(11.5)
-            .color(p.text_muted),
-        );
+
+        Frame::new()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .corner_radius(CornerRadius::same(14))
+            .inner_margin(Margin::same(18))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(
+                    RichText::new(l.t("Cập nhật phần mềm", "Software Updates"))
+                        .size(15.5)
+                        .strong()
+                        .color(p.text_primary),
+                );
+                ui.add_space(4.0);
+                ui.label(
+                    RichText::new(format!(
+                        "{}: {} v{}",
+                        l.t("Phiên bản hiện tại", "Current version"),
+                        APP_NAME,
+                        APP_VERSION
+                    ))
+                    .size(12.0)
+                    .color(p.text_muted),
+                );
+                if !self.update_status_msg.is_empty() {
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new(&self.update_status_msg)
+                            .size(12.0)
+                            .color(if self.update_available.is_some() {
+                                p.chip_ok_text
+                            } else {
+                                p.text_muted
+                            }),
+                    );
+                }
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    let chk_lbl = if self.update_checking {
+                        l.t("Đang kiểm tra...", "Checking...")
+                    } else {
+                        l.t("Kiểm tra cập nhật", "Check for Updates")
+                    };
+                    if ui
+                        .add_enabled(
+                            !self.update_checking && !self.update_downloading,
+                            Button::new(RichText::new(chk_lbl).size(12.5).color(p.text_primary))
+                                .fill(p.btn_sec_bg)
+                                .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                .corner_radius(CornerRadius::same(10))
+                                .min_size(Vec2::new(155.0, 32.0)),
+                        )
+                        .clicked()
+                    {
+                        self.start_update_check(true);
+                    }
+
+                    if let Some(info) = self.update_available.clone() {
+                        let upd_lbl = if self.update_downloading {
+                            l.t("Đang tải .msi...", "Downloading .msi...")
+                        } else {
+                            l.t("Cập nhật ngay", "Update Now")
+                        };
+                        if ui
+                            .add_enabled(
+                                !self.update_downloading,
+                                Button::new(
+                                    RichText::new(upd_lbl)
+                                        .size(12.5)
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(p.success_bg)
+                                .stroke(Stroke::new(1.0_f32, p.success_border))
+                                .corner_radius(CornerRadius::same(10))
+                                .min_size(Vec2::new(135.0, 32.0)),
+                            )
+                            .clicked()
+                        {
+                            self.update_modal_open = true;
+                            let _ = info;
+                        }
+                    }
+                });
+            });
     }
 
     fn render_modals(&mut self, ctx: &egui::Context, p: ThemePalette) {
@@ -2672,7 +2891,114 @@ impl MultiVerseApp {
             }
         }
 
-        // 7. Generic Info / Error Alert modal
+        // 7. Auto-Update confirmation modal
+        if self.update_modal_open {
+            if let Some(info) = self.update_available.clone() {
+                let mut close = false;
+                let mut start_dl = false;
+                let title = format!("{} {}", l.t("Cập nhật mới", "New Update"), info.tag);
+                show_centered_modal(ctx, "modal_auto_update", &title, 440.0, p, |ui| {
+                    ui.label(
+                        RichText::new(format!(
+                            "v{}  →  {}  ({} — {:.2} MB)",
+                            APP_VERSION,
+                            info.tag,
+                            info.msi_name,
+                            info.size_bytes as f64 / (1024.0 * 1024.0)
+                        ))
+                        .size(12.5)
+                        .strong()
+                        .color(p.chip_ok_text),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(l.t(
+                            "App sẽ tải file cài đặt .msi từ GitHub Releases, tự chạy trình nâng cấp và đóng app hiện tại. Dữ liệu clone & PIN của bạn được giữ nguyên.",
+                            "The app will download the .msi installer from GitHub Releases, start the upgrade, and close itself. Your clones & PIN data remain untouched.",
+                        ))
+                        .size(12.0)
+                        .color(p.text_muted),
+                    );
+
+                    if !info.notes.trim().is_empty() {
+                        ui.add_space(8.0);
+                        Frame::new()
+                            .fill(p.input_bg)
+                            .stroke(Stroke::new(1.0_f32, p.input_border))
+                            .corner_radius(CornerRadius::same(8))
+                            .inner_margin(Margin::same(8))
+                            .show(ui, |ui| {
+                                ScrollArea::vertical()
+                                    .id_salt("update_notes_scroll")
+                                    .max_height(110.0)
+                                    .show(ui, |ui| {
+                                        ui.set_width(ui.available_width());
+                                        ui.label(
+                                            RichText::new(info.notes.trim())
+                                                .size(11.5)
+                                                .color(p.text_primary),
+                                        );
+                                    });
+                            });
+                    }
+
+                    if self.update_downloading {
+                        ui.add_space(8.0);
+                        ui.label(
+                            RichText::new(l.t(
+                                "Đang tải bộ cài .msi, vui lòng chờ...",
+                                "Downloading .msi installer, please wait...",
+                            ))
+                            .size(12.0)
+                            .color(p.btn_accent_text),
+                        );
+                    }
+
+                    ui.add_space(12.0);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add_enabled(
+                                !self.update_downloading,
+                                Button::new(
+                                    RichText::new(l.t("Tải & Cài đặt (.msi)", "Download & Install"))
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(p.success_bg)
+                                .min_size(Vec2::new(150.0, 32.0)),
+                            )
+                            .clicked()
+                        {
+                            start_dl = true;
+                        }
+                        if ui
+                            .add_enabled(
+                                !self.update_downloading,
+                                Button::new(
+                                    RichText::new(l.t("Để sau", "Later")).color(p.btn_sec_text),
+                                )
+                                .fill(p.btn_sec_bg)
+                                .min_size(Vec2::new(76.0, 32.0)),
+                            )
+                            .clicked()
+                        {
+                            close = true;
+                        }
+                    });
+                });
+
+                if start_dl {
+                    self.start_update_download(info);
+                }
+                if close {
+                    self.update_modal_open = false;
+                }
+            } else {
+                self.update_modal_open = false;
+            }
+        }
+
+        // 8. Generic Info / Error Alert modal
         if self.alert.open {
             let mut close = false;
             let title = self.alert.title.clone();
@@ -2713,8 +3039,8 @@ impl MultiVerseApp {
 
 impl eframe::App for MultiVerseApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.poll_background_tasks();
-        if self.scanning_installed {
+        self.poll_background_tasks(ctx);
+        if self.scanning_installed || self.update_checking || self.update_downloading {
             ctx.request_repaint_after(std::time::Duration::from_millis(80));
         }
 

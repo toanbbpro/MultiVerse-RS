@@ -3,6 +3,7 @@ pub mod controller;
 pub mod guard;
 pub mod i18n;
 pub mod ui;
+pub mod updater;
 pub mod vault;
 
 use crate::auth::{AppLockMode, WindowsHelloAuthenticator};

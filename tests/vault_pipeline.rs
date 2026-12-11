@@ -373,12 +373,22 @@ fn test_cli_parsing_and_sanitize_and_windows_hello_probe() {
     assert_eq!(sanitize_shortcut_stem("CON", "fallback"), "CON_app");
     assert_eq!(sanitize_shortcut_stem("   ...", "my_app"), "my_app");
 
-    // Brand identity & i18n check
+    // Brand identity, version & i18n check
     assert_eq!(APP_NAME, "Multi Verse RS");
-    assert_eq!(APP_VERSION, "2.0.0");
+    assert_eq!(APP_VERSION, "2.1.0");
     assert_eq!(Lang::Vi.t("Mở", "Open"), "Mở");
     assert_eq!(Lang::En.t("Mở", "Open"), "Open");
     assert_eq!(Lang::Vi.toggled(), Lang::En);
+
+    // Updater semver comparison tests
+    use multi_verse_rs::updater::{is_newer_version, parse_semver};
+    assert_eq!(parse_semver("v2.1.0"), Some((2, 1, 0)));
+    assert_eq!(parse_semver("2.1"), Some((2, 1, 0)));
+    assert_eq!(parse_semver("v2.1.0-rc1"), Some((2, 1, 0)));
+    assert!(is_newer_version("v2.1.0", "2.0.0"));
+    assert!(is_newer_version("v3.0.0", "2.1.0"));
+    assert!(!is_newer_version("v2.1.0", "2.1.0"));
+    assert!(!is_newer_version("v2.0.9", "2.1.0"));
 
     let tmp_lang = TempDir::new().unwrap();
     assert_eq!(Lang::load_from_runtime(tmp_lang.path()), Lang::Vi);
@@ -482,4 +492,16 @@ fn test_isolated_sandbox_env_real_process_and_exe_icon_extraction() {
     // Real InstalledAppsScanner smoke test
     let scanned = ctrl.scan_installed_apps("", true, false, false).unwrap();
     assert!(!scanned.is_empty(), "Should detect installed Windows apps");
+}
+
+#[test]
+#[ignore]
+fn test_live_github_update_check() {
+    use multi_verse_rs::updater::check_for_update;
+    let upd = check_for_update("1.0.0")
+        .expect("Live WinHTTP request to GitHub Releases failed")
+        .expect("Expected v2.0.0+ release to be newer than 1.0.0");
+    assert!(upd.msi_name.ends_with(".msi"), "Unexpected asset: {}", upd.msi_name);
+    assert!(upd.download_url.starts_with("https://github.com/"));
+    println!("Live update check OK: {} -> {} ({} bytes)", upd.tag, upd.msi_name, upd.size_bytes);
 }

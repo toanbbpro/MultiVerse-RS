@@ -1,12 +1,12 @@
 <div align="center">
 
-# Multi Verse RS `v2.0.0`
+# Multi Verse RS `v2.1.0`
 
 **Run multiple isolated clones of any Windows application — rebuilt in pure Rust.**
 
 [English](README.md) · [Tiếng Việt](README-vn.md)
 
-[![Version](https://img.shields.io/badge/version-2.0.0-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
+[![Version](https://img.shields.io/badge/version-2.1.0-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
 
@@ -34,6 +34,7 @@
   - Scans Windows Registry (`HKLM`/`HKCU` Uninstall) & Start Menu shortcuts in a background thread.
   - High-resolution `.exe` icon extraction (`SHGetImageList` Jumbo/ExtraLarge) and direct `.ico` PE resource embedding (`BeginUpdateResourceW`).
 - **Bilingual UI & 3 Themes**: Instant **`VI / EN`** switcher in the title bar and Settings, plus **Light**, **Dark**, and **Blur Glass** themes.
+- **Built-in Auto-Update (`.msi`)**: Background check against GitHub Releases via native Windows WinHTTP (zero extra network crates); downloads the latest `.msi` and launches `msiexec /passive` to upgrade in place while preserving all clones & PIN data.
 
 ---
 
@@ -65,8 +66,8 @@ cargo test
 ### Automated `.msi` Release (GitHub Actions)
 Push any `v*` tag to trigger `.github/workflows/release-msi.yml`, which runs tests, builds the release binary, packages `MultiVerseRS_<tag>_x64.msi` with WiX v5, and publishes a GitHub Release:
 ```powershell
-git tag v2.0.0
-git push origin v2.0.0
+git tag v2.1.0
+git push origin v2.1.0
 ```
 
 ### CLI Arguments
