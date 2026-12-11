@@ -301,12 +301,13 @@ pub fn run_shortcut_pin_prompt(
 
                     ui.add_space(14.0);
 
-                    let pin_edit = ui.add_sized(
-                        Vec2::new(ui.available_width(), 34.0),
+                    let pin_edit = ui.add(
                         TextEdit::singleline(&mut self.pin)
                             .password(true)
                             .hint_text(l.t("Nhập mã PIN...", "Enter PIN..."))
-                            .horizontal_align(Align::Center),
+                            .desired_width(ui.available_width())
+                            .margin(Margin::symmetric(12, 9))
+                            .vertical_align(Align::Center),
                     );
                     if !self.focused_once {
                         pin_edit.request_focus();

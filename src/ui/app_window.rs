@@ -49,6 +49,8 @@ pub struct MultiVerseApp {
     pin_input: String,
     lock_msg: String,
     lock_focus_done: bool,
+    hello_unlocking: bool,
+    hello_unlock_rx: Option<Receiver<crate::auth::WindowsHelloVerifyResult>>,
 
     // Add app form
     app_path_input: String,
@@ -113,6 +115,8 @@ impl MultiVerseApp {
             pin_input: String::new(),
             lock_msg: String::new(),
             lock_focus_done: false,
+            hello_unlocking: false,
+            hello_unlock_rx: None,
             app_path_input: String::new(),
             app_name_input: String::new(),
             app_mode: "auto".into(),
@@ -200,6 +204,26 @@ impl MultiVerseApp {
         });
     }
 
+    fn start_lock_screen_windows_hello(&mut self) {
+        if self.hello_unlocking {
+            return;
+        }
+        self.hello_unlocking = true;
+        self.lock_msg.clear();
+        let l = self.lang;
+        let prompt = format!(
+            "{} {}",
+            l.t("Xác thực để mở khóa", "Authenticate to unlock"),
+            APP_NAME
+        );
+        let (tx, rx) = mpsc::channel();
+        self.hello_unlock_rx = Some(rx);
+        thread::spawn(move || {
+            let res = WindowsHelloAuthenticator::request_windows_hello_verification(&prompt, l);
+            let _ = tx.send(res);
+        });
+    }
+
     fn start_update_check(&mut self, manual: bool) {
         if self.update_checking {
             return;
@@ -236,6 +260,18 @@ impl MultiVerseApp {
     }
 
     fn poll_background_tasks(&mut self, ctx: &egui::Context) {
+        if let Some(rx) = &self.hello_unlock_rx {
+            if let Ok(res) = rx.try_recv() {
+                self.hello_unlocking = false;
+                self.hello_unlock_rx = None;
+                if res.verified {
+                    self.controller.unlock_after_external_auth();
+                    self.on_unlocked_success();
+                } else if !res.canceled {
+                    self.lock_msg = res.message;
+                }
+            }
+        }
         if let Some(rx) = &self.scan_rx {
             if let Ok(apps) = rx.try_recv() {
                 self.installed_apps = apps;
@@ -558,15 +594,16 @@ impl MultiVerseApp {
                                 ui.label(RichText::new(sub).size(12.5).color(p.text_muted));
                                 ui.add_space(16.0);
 
-                                let pin_edit = ui.add_sized(
-                                    Vec2::new(350.0, 36.0),
+                                let pin_edit = ui.add(
                                     TextEdit::singleline(&mut self.pin_input)
                                         .password(true)
                                         .hint_text(l.t(
                                             "Nhập mã PIN (tối thiểu 4 ký tự)",
                                             "Enter PIN (min 4 characters)",
                                         ))
-                                        .horizontal_align(Align::Center),
+                                        .desired_width(ui.available_width())
+                                        .margin(Margin::symmetric(12, 9))
+                                        .vertical_align(Align::Center),
                                 );
                                 if !self.lock_focus_done {
                                     pin_edit.request_focus();
@@ -576,7 +613,7 @@ impl MultiVerseApp {
                                 let pressed_enter = pin_edit.lost_focus()
                                     && ui.input(|i| i.key_pressed(egui::Key::Enter));
 
-                                ui.add_space(14.0);
+                                ui.add_space(12.0);
                                 let mut trigger_setup = false;
                                 let mut trigger_unlock = false;
 
@@ -647,6 +684,75 @@ impl MultiVerseApp {
                                         }
                                     }
                                 });
+
+                                // Windows Hello unlock button on main Lock Screen
+                                if st.initialized {
+                                    ui.add_space(8.0);
+                                    let w = ui.available_width();
+                                    let hello_ready = self.hello_status.available;
+                                    let hello_lbl = if self.hello_unlocking {
+                                        l.t(
+                                            "Đang chờ xác thực Windows Hello...",
+                                            "Waiting for Windows Hello...",
+                                        )
+                                    } else {
+                                        l.t(
+                                            "Mở khóa bằng Windows Hello",
+                                            "Unlock with Windows Hello",
+                                        )
+                                    };
+                                    let ic_hex = if hello_ready {
+                                        if self.theme == ThemeMode::Light {
+                                            "#1d4ed8"
+                                        } else {
+                                            "#93c5fd"
+                                        }
+                                    } else {
+                                        "#64748b"
+                                    };
+                                    let hello_tex = self.icons.svg_icon(ctx, "unlock", ic_hex, 15).cloned();
+                                    let resp = ui.add_enabled(
+                                        hello_ready && !self.hello_unlocking,
+                                        make_icon_btn(
+                                            hello_tex.as_ref(),
+                                            15.0,
+                                            RichText::new(hello_lbl)
+                                                .size(12.5)
+                                                .strong()
+                                                .color(if hello_ready {
+                                                    p.btn_accent_text
+                                                } else {
+                                                    p.text_muted
+                                                }),
+                                        )
+                                        .fill(if hello_ready {
+                                            p.btn_accent_bg
+                                        } else {
+                                            p.btn_sec_bg
+                                        })
+                                        .stroke(Stroke::new(
+                                            1.0_f32,
+                                            if hello_ready {
+                                                p.btn_accent_border
+                                            } else {
+                                                p.btn_sec_border
+                                            },
+                                        ))
+                                        .corner_radius(CornerRadius::same(10))
+                                        .min_size(Vec2::new(w, 35.0)),
+                                    );
+                                    let tip = if hello_ready {
+                                        l.t(
+                                            "Mở khóa nhanh bằng vân tay, khuôn mặt hoặc PIN Windows",
+                                            "Unlock with fingerprint, face recognition, or Windows PIN",
+                                        )
+                                    } else {
+                                        self.hello_status.reason.as_str()
+                                    };
+                                    if resp.on_hover_text(tip).on_disabled_hover_text(tip).clicked() {
+                                        self.start_lock_screen_windows_hello();
+                                    }
+                                }
 
                                 if pressed_enter {
                                     if st.initialized {
@@ -875,12 +981,15 @@ impl MultiVerseApp {
                 ui.horizontal(|ui| {
                     let browse_w = 185.0;
                     let input_w = (ui.available_width() - browse_w - 8.0).max(160.0);
-                    ui.add_sized(
-                        Vec2::new(input_w, 32.0),
-                        TextEdit::singleline(&mut self.app_path_input).hint_text(l.t(
-                            "Chọn hoặc dán đường dẫn tệp .exe / .msi...",
-                            "Browse or paste .exe / .msi path...",
-                        )),
+                    ui.add(
+                        TextEdit::singleline(&mut self.app_path_input)
+                            .hint_text(l.t(
+                                "Chọn hoặc dán đường dẫn tệp .exe / .msi...",
+                                "Browse or paste .exe / .msi path...",
+                            ))
+                            .desired_width(input_w)
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     let browse_hex = if is_light { "#1e293b" } else { "#f1f5f9" };
                     let browse_tex = self.icons.svg_icon(ctx, "browse", browse_hex, 14).cloned();
@@ -922,10 +1031,12 @@ impl MultiVerseApp {
 
                 ui.horizontal(|ui| {
                     let name_w = (ui.available_width() - 480.0).max(180.0);
-                    ui.add_sized(
-                        Vec2::new(name_w, 32.0),
+                    ui.add(
                         TextEdit::singleline(&mut self.app_name_input)
-                            .hint_text(l.t("Tên hiển thị phần mềm...", "Display name...")),
+                            .hint_text(l.t("Tên hiển thị phần mềm...", "Display name..."))
+                            .desired_width(name_w)
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
 
                     ComboBox::from_id_salt("app_mode_combo")
@@ -1073,12 +1184,15 @@ impl MultiVerseApp {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     let filter_w = (ui.available_width() - 340.0).max(160.0);
-                    ui.add_sized(
-                        Vec2::new(filter_w, 32.0),
-                        TextEdit::singleline(&mut self.installed_filter).hint_text(l.t(
-                            "Lọc theo tên phần mềm hoặc nhà phát hành...",
-                            "Filter by app name or publisher...",
-                        )),
+                    ui.add(
+                        TextEdit::singleline(&mut self.installed_filter)
+                            .hint_text(l.t(
+                                "Lọc theo tên phần mềm hoặc nhà phát hành...",
+                                "Filter by app name or publisher...",
+                            ))
+                            .desired_width(filter_w)
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     ui.checkbox(
                         &mut self.only_launchable,
@@ -2189,9 +2303,12 @@ impl MultiVerseApp {
                             .size(12.0)
                             .color(p.text_muted),
                     );
-                    ui.add_sized(
-                        Vec2::new(ui.available_width(), 30.0),
-                        TextEdit::singleline(&mut self.change_pin.current_pin).password(true),
+                    ui.add(
+                        TextEdit::singleline(&mut self.change_pin.current_pin)
+                            .password(true)
+                            .desired_width(ui.available_width())
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     ui.add_space(6.0);
                     ui.label(
@@ -2199,9 +2316,12 @@ impl MultiVerseApp {
                             .size(12.0)
                             .color(p.text_muted),
                     );
-                    ui.add_sized(
-                        Vec2::new(ui.available_width(), 30.0),
-                        TextEdit::singleline(&mut self.change_pin.new_pin).password(true),
+                    ui.add(
+                        TextEdit::singleline(&mut self.change_pin.new_pin)
+                            .password(true)
+                            .desired_width(ui.available_width())
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     ui.add_space(6.0);
                     ui.label(
@@ -2209,9 +2329,12 @@ impl MultiVerseApp {
                             .size(12.0)
                             .color(p.text_muted),
                     );
-                    ui.add_sized(
-                        Vec2::new(ui.available_width(), 30.0),
-                        TextEdit::singleline(&mut self.change_pin.confirm_pin).password(true),
+                    ui.add(
+                        TextEdit::singleline(&mut self.change_pin.confirm_pin)
+                            .password(true)
+                            .desired_width(ui.available_width())
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     if !self.change_pin.error.is_empty() {
                         ui.add_space(6.0);
@@ -2307,10 +2430,12 @@ impl MultiVerseApp {
                             .size(12.0)
                             .color(p.text_muted),
                     );
-                    ui.add_sized(
-                        Vec2::new(ui.available_width(), 30.0),
+                    ui.add(
                         TextEdit::singleline(&mut self.forgot_pin.recovery_code)
-                            .hint_text("XXXX-YYYY-ZZZZ"),
+                            .hint_text("XXXX-YYYY-ZZZZ")
+                            .desired_width(ui.available_width())
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     ui.add_space(6.0);
                     ui.label(
@@ -2318,9 +2443,12 @@ impl MultiVerseApp {
                             .size(12.0)
                             .color(p.text_muted),
                     );
-                    ui.add_sized(
-                        Vec2::new(ui.available_width(), 30.0),
-                        TextEdit::singleline(&mut self.forgot_pin.new_pin).password(true),
+                    ui.add(
+                        TextEdit::singleline(&mut self.forgot_pin.new_pin)
+                            .password(true)
+                            .desired_width(ui.available_width())
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     if !self.forgot_pin.error.is_empty() {
                         ui.add_space(6.0);
@@ -2406,9 +2534,11 @@ impl MultiVerseApp {
                             .size(12.0)
                             .color(p.text_muted),
                     );
-                    let resp = ui.add_sized(
-                        Vec2::new(ui.available_width(), 32.0),
-                        TextEdit::singleline(&mut self.rename_modal.new_name),
+                    let resp = ui.add(
+                        TextEdit::singleline(&mut self.rename_modal.new_name)
+                            .desired_width(ui.available_width())
+                            .margin(Margin::symmetric(10, 7))
+                            .vertical_align(Align::Center),
                     );
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         save = true;
@@ -2581,21 +2711,25 @@ impl MultiVerseApp {
                                 "Enter custom PIN for this clone (min 4 characters)",
                             )
                         };
-                        ui.add_sized(
-                            Vec2::new(ui.available_width(), 30.0),
+                        ui.add(
                             TextEdit::singleline(&mut self.clone_lock_modal.custom_pin)
                                 .password(true)
-                                .hint_text(hint),
+                                .hint_text(hint)
+                                .desired_width(ui.available_width())
+                                .margin(Margin::symmetric(10, 7))
+                                .vertical_align(Align::Center),
                         );
                         ui.add_space(4.0);
-                        ui.add_sized(
-                            Vec2::new(ui.available_width(), 30.0),
+                        ui.add(
                             TextEdit::singleline(&mut self.clone_lock_modal.confirm_pin)
                                 .password(true)
                                 .hint_text(l.t(
                                     "Nhập lại mã PIN riêng để xác nhận",
                                     "Confirm custom PIN",
-                                )),
+                                ))
+                                .desired_width(ui.available_width())
+                                .margin(Margin::symmetric(10, 7))
+                                .vertical_align(Align::Center),
                         );
                     }
 
@@ -2709,11 +2843,13 @@ impl MultiVerseApp {
                         .color(p.text_muted),
                 );
                 ui.add_space(8.0);
-                let resp = ui.add_sized(
-                    Vec2::new(ui.available_width(), 32.0),
+                let resp = ui.add(
                     TextEdit::singleline(&mut self.in_app_unlock.pin_input)
                         .password(true)
-                        .hint_text(l.t("Nhập mã PIN...", "Enter PIN...")),
+                        .hint_text(l.t("Nhập mã PIN...", "Enter PIN..."))
+                        .desired_width(ui.available_width())
+                        .margin(Margin::symmetric(10, 7))
+                        .vertical_align(Align::Center),
                 );
                 if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     verify = true;
@@ -3040,7 +3176,11 @@ impl MultiVerseApp {
 impl eframe::App for MultiVerseApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_background_tasks(ctx);
-        if self.scanning_installed || self.update_checking || self.update_downloading {
+        if self.scanning_installed
+            || self.update_checking
+            || self.update_downloading
+            || self.hello_unlocking
+        {
             ctx.request_repaint_after(std::time::Duration::from_millis(80));
         }
 

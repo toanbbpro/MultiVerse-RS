@@ -1,8 +1,8 @@
 [package]
 name = "multi_verse_rs"
-version = "2.1.0"
+version = "2.1.1"
 edition = "2021"
-description = "Multi Verse RS v2.1.0 — Isolated Windows App Clone Launcher & Vault (Rust)"
+description = "Multi Verse RS v2.1.1 — Isolated Windows App Clone Launcher & Vault (Rust)"
 
 [lib]
 name = "multi_verse_rs"

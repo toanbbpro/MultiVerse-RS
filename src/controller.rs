@@ -151,6 +151,11 @@ impl SecureVaultController {
         if !self.auth.verify_pin(pin) {
             return Err("Mã PIN không chính xác.".into());
         }
+        Ok(self.unlock_after_external_auth())
+    }
+
+    /// Marks the vault unlocked after a verified Windows Hello prompt and launches auto-start clones.
+    pub fn unlock_after_external_auth(&self) -> UnlockResult {
         let _ = self.auth.ensure_recovery_code();
         *self.unlocked.lock().unwrap_or_else(|e| e.into_inner()) = true;
         let auto_launched = self
@@ -158,11 +163,11 @@ impl SecureVaultController {
             .lock()
             .map(|mut sb| sb.launch_auto_apps_on_open())
             .unwrap_or_default();
-        Ok(UnlockResult {
+        UnlockResult {
             unlocked: true,
             recovery_code: String::new(),
             auto_launched,
-        })
+        }
     }
 
     pub fn change_pin(&self, current_pin: &str, new_pin: &str) -> Result<String, String> {

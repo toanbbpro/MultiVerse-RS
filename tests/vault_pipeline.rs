@@ -44,6 +44,13 @@ fn test_pin_recovery_and_change_pin() {
     assert!(!reset.recovery_code.is_empty());
     assert_ne!(reset.recovery_code, setup.recovery_code);
 
+    // Main lock screen Windows Hello unlock state transition
+    ctrl.lock_vault(true);
+    assert!(!ctrl.is_unlocked());
+    let hello_unlock = ctrl.unlock_after_external_auth();
+    assert!(hello_unlock.unlocked);
+    assert!(ctrl.is_unlocked());
+
     // Verify PBKDF2-SHA256 deterministic output (matches Python hashlib.pbkdf2_hmac)
     let h1 = WindowsHelloAuthenticator::hash_secret("1234", "salt_abc");
     let h2 = WindowsHelloAuthenticator::hash_secret("1234", "salt_abc");
@@ -375,7 +382,7 @@ fn test_cli_parsing_and_sanitize_and_windows_hello_probe() {
 
     // Brand identity, version & i18n check
     assert_eq!(APP_NAME, "Multi Verse RS");
-    assert_eq!(APP_VERSION, "2.1.0");
+    assert_eq!(APP_VERSION, "2.1.1");
     assert_eq!(Lang::Vi.t("Mở", "Open"), "Mở");
     assert_eq!(Lang::En.t("Mở", "Open"), "Open");
     assert_eq!(Lang::Vi.toggled(), Lang::En);
