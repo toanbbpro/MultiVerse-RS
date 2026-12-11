@@ -1,0 +1,12 @@
+# Rust build output & distribution artifacts
+/target/
+/dist/
+*.exe
+*.pdb
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

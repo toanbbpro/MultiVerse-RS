@@ -1,0 +1,47 @@
+pub mod app_window;
+pub mod dialogs;
+pub mod icons;
+pub mod theme;
+
+use crate::controller::SecureVaultController;
+use crate::ui::app_window::MultiVerseApp;
+use crate::ui::theme::install_vietnamese_fonts;
+use crate::vault::exe_icon::load_image_as_rgba;
+use crate::{APP_NAME, APP_VERSION};
+use eframe::egui;
+use std::sync::Arc;
+
+pub fn run_main_gui(controller: Arc<SecureVaultController>) -> Result<(), String> {
+    let win_title = format!("{} v{}", APP_NAME, APP_VERSION);
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title(win_title.clone())
+        .with_inner_size([980.0, 680.0])
+        .with_min_inner_size([820.0, 560.0])
+        .with_decorations(false);
+
+    if let Some(ico_path) = controller.fallback_app_ico() {
+        if let Some((w, h, rgba)) = load_image_as_rgba(&ico_path, 64) {
+            viewport = viewport.with_icon(Arc::new(egui::IconData {
+                rgba,
+                width: w,
+                height: h,
+            }));
+        }
+    }
+
+    let options = eframe::NativeOptions {
+        viewport,
+        centered: true,
+        ..Default::default()
+    };
+
+    eframe::run_native(
+        &win_title,
+        options,
+        Box::new(move |cc| {
+            install_vietnamese_fonts(&cc.egui_ctx);
+            Ok(Box::new(MultiVerseApp::new(controller, &cc.egui_ctx)))
+        }),
+    )
+    .map_err(|e| format!("GUI init error: {}", e))
+}

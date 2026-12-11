@@ -1,0 +1,812 @@
+use crate::guard::strip_extended_length_prefix;
+use crate::vault::shortcut::{
+    create_windows_lnk, get_desktop_dir, remove_windows_lnk, resolve_launcher_command,
+    resolve_shortcut_icon, resolve_shortcut_lnk_path, ShortcutSpec,
+};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command};
+use std::time::{SystemTime, UNIX_EPOCH};
+use walkdir::WalkDir;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VaultAppRecord {
+    pub app_id: String,
+    pub name: String,
+    #[serde(default = "default_mode")]
+    pub mode: String,
+    #[serde(default)]
+    pub exe_path: String,
+    #[serde(default)]
+    pub installer_path: String,
+    #[serde(default)]
+    pub install_dir: String,
+    #[serde(default)]
+    pub profile_dir: String,
+    #[serde(default)]
+    pub args: String,
+    #[serde(default = "default_status")]
+    pub status: String,
+    #[serde(default)]
+    pub auto_launch_on_open: bool,
+    #[serde(default)]
+    pub auto_start_windows: bool,
+    #[serde(default)]
+    pub desktop_shortcut_path: String,
+}
+
+fn default_mode() -> String {
+    "app".into()
+}
+fn default_status() -> String {
+    "ready".into()
+}
+
+/// Enriched view of a clone app returned to the UI & controller.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VaultAppView {
+    pub record: VaultAppRecord,
+    pub running: bool,
+    pub exe_exists: bool,
+    pub desktop_shortcut_exists: bool,
+    pub lock_mode: String,
+    pub lock_require_in_app: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LaunchResult {
+    pub app_id: String,
+    pub name: String,
+    pub pid: u32,
+    pub profile_dir: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RegisterAppResult {
+    pub app: VaultAppRecord,
+    pub message: String,
+}
+
+pub struct SandboxAppManager {
+    pub root_dir: PathBuf,
+    pub installed_dir: PathBuf,
+    pub profiles_dir: PathBuf,
+    pub installers_dir: PathBuf,
+    pub registry_file: PathBuf,
+    pub desktop_dir_override: Option<PathBuf>,
+    pub runtime_dir_override: Option<PathBuf>,
+    active_procs: HashMap<String, Child>,
+}
+
+impl SandboxAppManager {
+    const INSTALLER_HINTS: &'static [&'static str] = &["setup", "install", "installer", "unins"];
+
+    pub fn new(apps_root_dir: impl AsRef<Path>) -> Self {
+        let root = apps_root_dir.as_ref();
+        let _ = fs::create_dir_all(root);
+        let root_dir = fs::canonicalize(root)
+            .map(strip_extended_length_prefix)
+            .unwrap_or_else(|_| root.to_path_buf());
+        let installed_dir = root_dir.join("installed");
+        let profiles_dir = root_dir.join("profiles");
+        let installers_dir = root_dir.join("installers");
+        let registry_file = root_dir.join("apps_registry.json");
+
+        let _ = fs::create_dir_all(&installed_dir);
+        let _ = fs::create_dir_all(&profiles_dir);
+        let _ = fs::create_dir_all(&installers_dir);
+
+        Self {
+            root_dir,
+            installed_dir,
+            profiles_dir,
+            installers_dir,
+            registry_file,
+            desktop_dir_override: None,
+            runtime_dir_override: None,
+            active_procs: HashMap::new(),
+        }
+    }
+
+    pub fn load_registry(&self) -> Vec<VaultAppRecord> {
+        if !self.registry_file.is_file() {
+            return Vec::new();
+        }
+        let Ok(raw) = fs::read_to_string(&self.registry_file) else {
+            return Vec::new();
+        };
+        serde_json::from_str::<Vec<VaultAppRecord>>(raw.trim_start_matches('\u{feff}')).unwrap_or_default()
+    }
+
+    pub fn save_registry(&self, items: &[VaultAppRecord]) -> Result<(), String> {
+        let json = serde_json::to_string_pretty(items).map_err(|e| e.to_string())?;
+        fs::write(&self.registry_file, json).map_err(|e| e.to_string())
+    }
+
+    pub fn slugify(name: &str) -> String {
+        let mut out = String::new();
+        let mut prev_underscore = false;
+        for ch in name.trim().chars() {
+            if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+                out.push(ch.to_ascii_lowercase());
+                prev_underscore = false;
+            } else if !prev_underscore && !out.is_empty() {
+                out.push('_');
+                prev_underscore = true;
+            }
+        }
+        let trimmed = out.trim_matches('_').to_string();
+        if trimmed.is_empty() {
+            let secs = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            format!("app_{}", secs)
+        } else {
+            trimmed
+        }
+    }
+
+    fn windows_run_value_name(app_id: &str) -> String {
+        format!("SecureVault_Auto_{}", app_id)
+    }
+
+    fn sync_windows_startup(&self, app_id: &str, exe_path: &str, enabled: bool) {
+        #[cfg(windows)]
+        {
+            use windows::core::HSTRING;
+            use windows::Win32::Foundation::ERROR_SUCCESS;
+            use windows::Win32::System::Registry::{
+                RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY,
+                HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ,
+            };
+
+            let subkey = HSTRING::from(r"Software\Microsoft\Windows\CurrentVersion\Run");
+            let val_name = HSTRING::from(Self::windows_run_value_name(app_id));
+            let mut hkey = HKEY::default();
+            if unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, &subkey, 0, KEY_SET_VALUE, &mut hkey) }
+                != ERROR_SUCCESS
+            {
+                return;
+            }
+            if enabled && !exe_path.is_empty() {
+                let (launcher_exe, args, _) =
+                    resolve_launcher_command(app_id, self.runtime_dir_override.as_deref());
+                let cmd = format!("\"{}\" {}", launcher_exe, args);
+                let mut wide: Vec<u16> = cmd.encode_utf16().collect();
+                wide.push(0);
+                let bytes = unsafe {
+                    std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2)
+                };
+                let _ = unsafe { RegSetValueExW(hkey, &val_name, 0, REG_SZ, Some(bytes)) };
+            } else {
+                let _ = unsafe { RegDeleteValueW(hkey, &val_name) };
+            }
+            let _ = unsafe { RegCloseKey(hkey) };
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = (app_id, exe_path, enabled);
+        }
+    }
+
+    /// Builds the completely isolated per-clone environment (`APPDATA`, `LOCALAPPDATA`, `USERPROFILE`, `HOME`, `TEMP`, `TMP`).
+    pub fn build_isolated_env(&self, app_id: &str) -> HashMap<String, String> {
+        let profile_root = self.profiles_dir.join(app_id);
+        let roaming = profile_root.join("AppData").join("Roaming");
+        let local = profile_root.join("AppData").join("Local");
+        let temp_dir = local.join("Temp");
+        let docs_dir = profile_root.join("Documents");
+
+        for d in [&roaming, &local, &temp_dir, &docs_dir] {
+            let _ = fs::create_dir_all(d);
+        }
+
+        let mut map: HashMap<String, String> = env::vars().collect();
+        map.insert("APPDATA".into(), roaming.to_string_lossy().to_string());
+        map.insert("LOCALAPPDATA".into(), local.to_string_lossy().to_string());
+        map.insert(
+            "USERPROFILE".into(),
+            profile_root.to_string_lossy().to_string(),
+        );
+        map.insert("HOME".into(), profile_root.to_string_lossy().to_string());
+        map.insert("TEMP".into(), temp_dir.to_string_lossy().to_string());
+        map.insert("TMP".into(), temp_dir.to_string_lossy().to_string());
+        map.insert("SECUREVAULT_SANDBOX".into(), "1".into());
+        map.insert("SECUREVAULT_APP_ID".into(), app_id.to_string());
+        map
+    }
+
+    fn detect_mode(binary_path: &Path, requested_mode: &str) -> String {
+        if matches!(requested_mode, "installer" | "app" | "portable_copy") {
+            return requested_mode.to_string();
+        }
+        let suffix = binary_path
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let stem_lower = binary_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if suffix == "msi"
+            || Self::INSTALLER_HINTS
+                .iter()
+                .any(|h| stem_lower.contains(h))
+        {
+            "installer".into()
+        } else {
+            "app".into()
+        }
+    }
+
+    fn scan_installed_executables(target_dir: &Path) -> Vec<PathBuf> {
+        if !target_dir.is_dir() {
+            return Vec::new();
+        }
+        let mut exes: Vec<(PathBuf, u64)> = Vec::new();
+        for entry in WalkDir::new(target_dir).into_iter().flatten() {
+            let p = entry.path();
+            if !p.is_file() {
+                continue;
+            }
+            let is_exe = p
+                .extension()
+                .and_then(|s| s.to_str())
+                .map(|s| s.eq_ignore_ascii_case("exe"))
+                .unwrap_or(false);
+            if !is_exe {
+                continue;
+            }
+            let low = p
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if ["unins", "setup", "update", "crashpad", "helper"]
+                .iter()
+                .any(|skip| low.contains(skip))
+            {
+                continue;
+            }
+            let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+            exes.push((p.to_path_buf(), size));
+        }
+        exes.sort_by(|a, b| b.1.cmp(&a.1));
+        exes.into_iter().map(|(p, _)| p).collect()
+    }
+
+    pub fn get_app(&self, app_id: &str) -> Option<VaultAppRecord> {
+        self.load_registry()
+            .into_iter()
+            .find(|r| r.app_id == app_id)
+    }
+
+    pub fn list_apps(&mut self) -> Vec<VaultAppView> {
+        let items = self.load_registry();
+        items
+            .into_iter()
+            .map(|rec| {
+                let running = self
+                    .active_procs
+                    .get_mut(&rec.app_id)
+                    .map(|child| matches!(child.try_wait(), Ok(None)))
+                    .unwrap_or(false);
+                let exe_exists = !rec.exe_path.is_empty() && Path::new(&rec.exe_path).is_file();
+                let desktop_shortcut_exists = !rec.desktop_shortcut_path.is_empty()
+                    && Path::new(&rec.desktop_shortcut_path).is_file();
+                VaultAppView {
+                    record: rec,
+                    running,
+                    exe_exists,
+                    desktop_shortcut_exists,
+                    lock_mode: "none".into(),
+                    lock_require_in_app: false,
+                }
+            })
+            .collect()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn install_or_register(
+        &mut self,
+        binary_path: impl AsRef<Path>,
+        display_name: &str,
+        mode: &str,
+        silent_install: bool,
+        args: &str,
+        auto_launch_on_open: bool,
+        auto_start_windows: bool,
+    ) -> Result<RegisterAppResult, String> {
+        let src = fs::canonicalize(binary_path.as_ref())
+            .map(strip_extended_length_prefix)
+            .unwrap_or_else(|_| binary_path.as_ref().to_path_buf());
+        if !src.is_file() {
+            return Err(format!(
+                "Không tìm thấy tệp thực thi hoặc bộ cài: {}",
+                src.display()
+            ));
+        }
+
+        let resolved_mode = Self::detect_mode(&src, mode);
+        let fallback_stem = src
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("App")
+            .to_string();
+        let label = if display_name.trim().is_empty() {
+            fallback_stem
+        } else {
+            display_name.trim().to_string()
+        };
+        let app_id = Self::slugify(&label);
+        let target_install_dir = self.installed_dir.join(&app_id);
+        let _ = fs::create_dir_all(&target_install_dir);
+        let env_map = self.build_isolated_env(&app_id);
+
+        let mut registry = self.load_registry();
+        let existing_idx = registry.iter().position(|r| r.app_id == app_id);
+        let existing_row = existing_idx.map(|i| registry[i].clone());
+        let preserved_shortcut = existing_row
+            .as_ref()
+            .map(|r| r.desktop_shortcut_path.clone())
+            .unwrap_or_default();
+
+        if resolved_mode == "installer" {
+            let file_name = src
+                .file_name()
+                .ok_or_else(|| "Tên tệp bộ cài không hợp lệ.".to_string())?;
+            let cached_installer = self.installers_dir.join(file_name);
+            if src != cached_installer {
+                fs::copy(&src, &cached_installer).map_err(|e| e.to_string())?;
+            }
+
+            let is_msi = cached_installer
+                .extension()
+                .and_then(|s| s.to_str())
+                .map(|s| s.eq_ignore_ascii_case("msi"))
+                .unwrap_or(false);
+
+            let mut cmd = if is_msi {
+                let mut c = Command::new("msiexec");
+                c.arg("/i")
+                    .arg(&cached_installer)
+                    .arg(format!("TARGETDIR={}", target_install_dir.display()))
+                    .arg(format!("INSTALLDIR={}", target_install_dir.display()));
+                if silent_install {
+                    c.arg("/qn");
+                }
+                c
+            } else {
+                let mut c = Command::new(&cached_installer);
+                if silent_install {
+                    c.args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
+                        .arg(format!("/DIR={}", target_install_dir.display()));
+                }
+                c
+            };
+
+            cmd.current_dir(&self.installers_dir)
+                .env_clear()
+                .envs(&env_map);
+
+            let mut child = cmd
+                .spawn()
+                .map_err(|e| format!("Không thể khởi chạy bộ cài: {}", e))?;
+            let mut detected_exe = String::new();
+            if silent_install {
+                let _ = child.wait();
+                if let Some(first) = Self::scan_installed_executables(&target_install_dir).first() {
+                    detected_exe = first.to_string_lossy().to_string();
+                }
+            }
+
+            let record = VaultAppRecord {
+                app_id: app_id.clone(),
+                name: label.clone(),
+                mode: "installer".into(),
+                exe_path: detected_exe.clone(),
+                installer_path: cached_installer.to_string_lossy().to_string(),
+                install_dir: target_install_dir.to_string_lossy().to_string(),
+                profile_dir: self.profiles_dir.join(&app_id).to_string_lossy().to_string(),
+                args: args.trim().to_string(),
+                status: if detected_exe.is_empty() {
+                    "installer_started".into()
+                } else {
+                    "installed".into()
+                },
+                auto_launch_on_open: auto_launch_on_open
+                    || existing_row
+                        .as_ref()
+                        .map(|r| r.auto_launch_on_open)
+                        .unwrap_or(false),
+                auto_start_windows: auto_start_windows
+                    || existing_row
+                        .as_ref()
+                        .map(|r| r.auto_start_windows)
+                        .unwrap_or(false),
+                desktop_shortcut_path: preserved_shortcut,
+            };
+
+            if let Some(idx) = existing_idx {
+                registry[idx] = record.clone();
+            } else {
+                registry.push(record.clone());
+            }
+            self.save_registry(&registry)?;
+            if record.auto_start_windows && !record.exe_path.is_empty() {
+                self.sync_windows_startup(&app_id, &record.exe_path, true);
+            }
+
+            let message = if !detected_exe.is_empty() {
+                format!("Đã cài đặt xong và phát hiện tệp chạy: {}", detected_exe)
+            } else {
+                format!(
+                    "Đã khởi chạy trình cài đặt. Hãy chọn thư mục cài đặt: {} (sau đó bấm 'Gắn .exe' để chọn tệp chạy chính).",
+                    target_install_dir.display()
+                )
+            };
+            return Ok(RegisterAppResult {
+                app: record,
+                message,
+            });
+        }
+
+        let exe_to_run = if resolved_mode == "portable_copy" {
+            let fname = src
+                .file_name()
+                .ok_or_else(|| "Tên tệp không hợp lệ.".to_string())?;
+            let copied = target_install_dir.join(fname);
+            if src != copied {
+                fs::copy(&src, &copied).map_err(|e| e.to_string())?;
+            }
+            copied
+        } else {
+            src
+        };
+
+        let record = VaultAppRecord {
+            app_id: app_id.clone(),
+            name: label.clone(),
+            mode: resolved_mode,
+            exe_path: exe_to_run.to_string_lossy().to_string(),
+            installer_path: String::new(),
+            install_dir: exe_to_run
+                .parent()
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or_default(),
+            profile_dir: self.profiles_dir.join(&app_id).to_string_lossy().to_string(),
+            args: args.trim().to_string(),
+            status: "ready".into(),
+            auto_launch_on_open: auto_launch_on_open
+                || existing_row
+                    .as_ref()
+                    .map(|r| r.auto_launch_on_open)
+                    .unwrap_or(false),
+            auto_start_windows: auto_start_windows
+                || existing_row
+                    .as_ref()
+                    .map(|r| r.auto_start_windows)
+                    .unwrap_or(false),
+            desktop_shortcut_path: preserved_shortcut,
+        };
+
+        if let Some(idx) = existing_idx {
+            registry[idx] = record.clone();
+        } else {
+            registry.push(record.clone());
+        }
+        self.save_registry(&registry)?;
+        if record.auto_start_windows {
+            self.sync_windows_startup(&app_id, &record.exe_path, true);
+        }
+
+        Ok(RegisterAppResult {
+            app: record,
+            message: format!("Đã thêm '{}' vào Multi Verse RS.", label),
+        })
+    }
+
+    pub fn rename_app(
+        &mut self,
+        app_id: &str,
+        new_display_name: &str,
+        custom_icon_path: &str,
+        icons_cache_dir: &Path,
+        fallback_app_ico: Option<&Path>,
+    ) -> Result<VaultAppRecord, String> {
+        let cleaned = new_display_name.trim();
+        if cleaned.is_empty() {
+            return Err("Tên hiển thị không được để trống.".into());
+        }
+        let mut registry = self.load_registry();
+        let Some(row) = registry.iter_mut().find(|r| r.app_id == app_id) else {
+            return Err(format!("Không tìm thấy ứng dụng: {}", app_id));
+        };
+        row.name = cleaned.to_string();
+        let had_shortcut = !row.desktop_shortcut_path.is_empty()
+            && Path::new(&row.desktop_shortcut_path).is_file();
+        let updated = row.clone();
+        self.save_registry(&registry)?;
+
+        if had_shortcut {
+            let _ = self.create_desktop_shortcut(
+                app_id,
+                custom_icon_path,
+                icons_cache_dir,
+                fallback_app_ico,
+            );
+            return self
+                .get_app(app_id)
+                .ok_or_else(|| format!("Không tìm thấy ứng dụng: {}", app_id));
+        }
+        Ok(updated)
+    }
+
+    pub fn update_startup_options(
+        &mut self,
+        app_id: &str,
+        auto_launch_on_open: Option<bool>,
+        auto_start_windows: Option<bool>,
+    ) -> Result<VaultAppRecord, String> {
+        let mut registry = self.load_registry();
+        let Some(row) = registry.iter_mut().find(|r| r.app_id == app_id) else {
+            return Err(format!("Không tìm thấy ứng dụng: {}", app_id));
+        };
+        if let Some(v) = auto_launch_on_open {
+            row.auto_launch_on_open = v;
+        }
+        if let Some(v) = auto_start_windows {
+            row.auto_start_windows = v;
+            let exe = row.exe_path.clone();
+            self.sync_windows_startup(app_id, &exe, v);
+        }
+        let cloned = row.clone();
+        self.save_registry(&registry)?;
+        Ok(cloned)
+    }
+
+    pub fn launch_auto_apps_on_open(&mut self) -> Vec<LaunchResult> {
+        let mut launched = Vec::new();
+        for row in self.load_registry() {
+            if row.auto_launch_on_open && !row.exe_path.is_empty() {
+                if let Ok(res) = self.launch_app(&row.app_id) {
+                    launched.push(res);
+                }
+            }
+        }
+        launched
+    }
+
+    pub fn launch_app(&mut self, app_id: &str) -> Result<LaunchResult, String> {
+        let mut registry = self.load_registry();
+        let Some(idx) = registry.iter().position(|r| r.app_id == app_id) else {
+            return Err(format!("Không tìm thấy ứng dụng: {}", app_id));
+        };
+
+        if registry[idx].exe_path.is_empty() {
+            let install_dir = PathBuf::from(&registry[idx].install_dir);
+            if let Some(first) = Self::scan_installed_executables(&install_dir).first() {
+                registry[idx].exe_path = first.to_string_lossy().to_string();
+                registry[idx].status = "ready".into();
+                let _ = self.save_registry(&registry);
+            }
+        }
+
+        let entry = registry[idx].clone();
+        let exe_path = PathBuf::from(&entry.exe_path);
+        if entry.exe_path.is_empty() || !exe_path.is_file() {
+            return Err(
+                "Chưa có tệp .exe khởi chạy cho ứng dụng này. Hãy bấm 'Gắn .exe' và chọn tệp chạy chính sau khi cài đặt."
+                    .into(),
+            );
+        }
+
+        let env_map = self.build_isolated_env(app_id);
+        let extra_args = split_windows_args(&entry.args);
+
+        let mut cmd = Command::new(&exe_path);
+        cmd.args(&extra_args).env_clear().envs(&env_map);
+        if let Some(parent) = exe_path.parent() {
+            cmd.current_dir(parent);
+        }
+
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+            cmd.creation_flags(CREATE_NEW_PROCESS_GROUP);
+        }
+
+        let child = cmd
+            .spawn()
+            .map_err(|e| format!("Không thể khởi chạy {}: {}", exe_path.display(), e))?;
+        let pid = child.id();
+        self.active_procs.insert(app_id.to_string(), child);
+
+        Ok(LaunchResult {
+            app_id: app_id.to_string(),
+            name: entry.name,
+            pid,
+            profile_dir: entry.profile_dir,
+        })
+    }
+
+    pub fn remove_app(&mut self, app_id: &str, delete_profile: bool) -> Result<(), String> {
+        self.sync_windows_startup(app_id, "", false);
+        let _ = self.remove_desktop_shortcut(app_id);
+
+        if let Some(mut child) = self.active_procs.remove(app_id) {
+            let _ = child.kill();
+        }
+
+        let registry: Vec<VaultAppRecord> = self
+            .load_registry()
+            .into_iter()
+            .filter(|r| r.app_id != app_id)
+            .collect();
+        self.save_registry(&registry)?;
+
+        if delete_profile {
+            let prof = self.profiles_dir.join(app_id);
+            if prof.exists() {
+                let _ = fs::remove_dir_all(prof);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn terminate_running_apps(&mut self) -> usize {
+        let mut count = 0;
+        let keys: Vec<String> = self.active_procs.keys().cloned().collect();
+        for k in keys {
+            if let Some(mut child) = self.active_procs.remove(&k) {
+                if matches!(child.try_wait(), Ok(None)) && child.kill().is_ok() {
+                    count += 1;
+                }
+            }
+        }
+        count
+    }
+
+    // =========================================================================
+    // Desktop Shortcut Creation, Sync, and Removal
+    // =========================================================================
+
+    pub fn desktop_dir(&self) -> PathBuf {
+        self.desktop_dir_override
+            .clone()
+            .unwrap_or_else(get_desktop_dir)
+    }
+
+    pub fn create_desktop_shortcut(
+        &mut self,
+        app_id: &str,
+        custom_icon_path: &str,
+        icons_cache_dir: &Path,
+        fallback_app_ico: Option<&Path>,
+    ) -> Result<PathBuf, String> {
+        let mut registry = self.load_registry();
+        let Some(idx) = registry.iter().position(|r| r.app_id == app_id) else {
+            return Err(format!("Không tìm thấy ứng dụng: {}", app_id));
+        };
+
+        let entry = registry[idx].clone();
+        if entry.exe_path.is_empty() || !Path::new(&entry.exe_path).is_file() {
+            return Err(
+                "Ứng dụng này chưa có tệp .exe hợp lệ. Hãy bấm 'Gắn .exe' trước khi tạo shortcut."
+                    .into(),
+            );
+        }
+
+        let desktop_dir = self.desktop_dir();
+        let old_path = if entry.desktop_shortcut_path.is_empty() {
+            None
+        } else {
+            Some(PathBuf::from(&entry.desktop_shortcut_path))
+        };
+
+        let lnk_path =
+            resolve_shortcut_lnk_path(&desktop_dir, &entry.name, app_id, old_path.as_deref());
+        let (target_path, arguments, working_dir) =
+            resolve_launcher_command(app_id, self.runtime_dir_override.as_deref());
+        let (icon_path, icon_index) = resolve_shortcut_icon(
+            app_id,
+            &entry.exe_path,
+            custom_icon_path,
+            icons_cache_dir,
+            fallback_app_ico,
+        );
+
+        let spec = ShortcutSpec {
+            lnk_path: lnk_path.clone(),
+            target_path,
+            arguments,
+            working_dir,
+            description: format!("{} — Multi Verse RS", entry.name),
+            icon_path,
+            icon_index,
+        };
+        create_windows_lnk(&spec)?;
+
+        // If renamed to a new filename, delete the old `.lnk` file
+        if let Some(old) = old_path {
+            if !old
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&lnk_path.to_string_lossy())
+            {
+                let _ = remove_windows_lnk(&old);
+            }
+        }
+
+        registry[idx].desktop_shortcut_path = lnk_path.to_string_lossy().to_string();
+        self.save_registry(&registry)?;
+        Ok(lnk_path)
+    }
+
+    pub fn remove_desktop_shortcut(&mut self, app_id: &str) -> Result<bool, String> {
+        let mut registry = self.load_registry();
+        let Some(idx) = registry.iter().position(|r| r.app_id == app_id) else {
+            return Ok(false);
+        };
+        let old = registry[idx].desktop_shortcut_path.clone();
+        let mut removed = false;
+        if !old.is_empty() {
+            removed = remove_windows_lnk(Path::new(&old))?;
+            registry[idx].desktop_shortcut_path.clear();
+            self.save_registry(&registry)?;
+        }
+        Ok(removed)
+    }
+
+    /// Re-syncs the Desktop `.lnk` ONLY if a tracked shortcut currently exists on Desktop.
+    pub fn sync_desktop_shortcut_if_exists(
+        &mut self,
+        app_id: &str,
+        custom_icon_path: &str,
+        icons_cache_dir: &Path,
+        fallback_app_ico: Option<&Path>,
+    ) -> Result<Option<PathBuf>, String> {
+        let Some(entry) = self.get_app(app_id) else {
+            return Ok(None);
+        };
+        if entry.desktop_shortcut_path.is_empty()
+            || !Path::new(&entry.desktop_shortcut_path).is_file()
+        {
+            return Ok(None);
+        }
+        let path = self.create_desktop_shortcut(
+            app_id,
+            custom_icon_path,
+            icons_cache_dir,
+            fallback_app_ico,
+        )?;
+        Ok(Some(path))
+    }
+}
+
+fn split_windows_args(raw: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut cur = String::new();
+    let mut in_quotes = false;
+    for ch in raw.chars() {
+        match ch {
+            '"' => in_quotes = !in_quotes,
+            c if c.is_whitespace() && !in_quotes => {
+                if !cur.is_empty() {
+                    args.push(std::mem::take(&mut cur));
+                }
+            }
+            c => cur.push(c),
+        }
+    }
+    if !cur.is_empty() {
+        args.push(cur);
+    }
+    args
+}
