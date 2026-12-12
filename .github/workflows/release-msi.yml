@@ -57,11 +57,11 @@ jobs:
       - name: Build MSI installer
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v2.1.6" }
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v2.1.7" }
           if ($tag -match '^v?(\d+\.\d+\.\d+)') {
             $msiVersion = $Matches[1]
           } else {
-            $msiVersion = "2.1.6"
+            $msiVersion = "2.1.7"
           }
 
           $distDir = (Resolve-Path "dist\Multi Verse RS").Path

@@ -2593,6 +2593,24 @@ impl MultiVerseApp {
                             }
                         });
                     });
+
+                let spacer = (ui.available_height() - 26.0).max(16.0);
+                ui.add_space(spacer);
+                ui.allocate_ui_with_layout(
+                    Vec2::new(card_inner_w + 36.0, 22.0),
+                    Layout::right_to_left(Align::Center),
+                    |ui| {
+                        ui.label(
+                            RichText::new(l.t(
+                                "Ý tưởng và beta bởi GymHome. Rust rewrite và maintenance bởi ToànBB.",
+                                "Concept & beta by GymHome. Rust rewrite & maintenance by ToànBB.",
+                            ))
+                            .size(11.5)
+                            .italics()
+                            .color(p.text_muted),
+                        );
+                    },
+                );
             });
     }
 
