@@ -2,7 +2,7 @@
 name = "multi_verse_rs"
 version = "2.1.4"
 edition = "2021"
-license-file = "LICENSE"
+license = "PolyForm-Noncommercial-1.0.0"
 publish = false
 description = "Multi Verse RS v2.1.4 — Isolated Windows App Clone Launcher & Vault (Rust)"
 

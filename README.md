@@ -9,7 +9,7 @@
 [![Version](https://img.shields.io/badge/version-2.1.4-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
-[![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-dc2626.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-d97706.svg)](LICENSE)
 
 </div>
 
@@ -80,7 +80,9 @@ git push origin v2.1.4
 
 ## 📄 License
 
-Copyright © 2026 **toanbbpro**. **All Rights Reserved.** See [LICENSE](LICENSE) for full terms.
+Licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (`PolyForm-Noncommercial-1.0.0`). Free for personal and noncommercial use; commercial use is prohibited without permission.
+
+`Required Notice: Copyright (c) 2026 toanbbpro (https://github.com/toanbbpro/MultiVerse-RS)`
 
 ---
 

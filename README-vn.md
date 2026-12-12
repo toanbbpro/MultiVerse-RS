@@ -9,7 +9,7 @@
 [![Phiên bản](https://img.shields.io/badge/version-2.1.4-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Nền tảng](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
-[![Giấy phép](https://img.shields.io/badge/license-All%20Rights%20Reserved-dc2626.svg)](LICENSE)
+[![Giấy phép](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-d97706.svg)](LICENSE)
 
 </div>
 
@@ -80,7 +80,9 @@ git push origin v2.1.4
 
 ## 📄 Giấy phép
 
-Bản quyền © 2026 **toanbbpro**. **All Rights Reserved (Bảo lưu mọi quyền).** Xem chi tiết tại [LICENSE](LICENSE).
+Phát hành theo **[PolyForm Noncommercial License 1.0.0](LICENSE)** (`PolyForm-Noncommercial-1.0.0`). Miễn phí sử dụng cho mục đích cá nhân và phi thương mại; nghiêm cấm sử dụng cho mục đích thương mại khi chưa được phép.
+
+`Required Notice: Copyright (c) 2026 toanbbpro (https://github.com/toanbbpro/MultiVerse-RS)`
 
 ---
 
