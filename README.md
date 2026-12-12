@@ -64,13 +64,6 @@ cargo test
 .\release_build.bat
 ```
 
-### Automated `.msi` Release (GitHub Actions)
-Push any `v*` tag to trigger `.github/workflows/release-msi.yml`, which runs tests, builds the release binary, packages `MultiVerseRS_<tag>_x64.msi` with WiX v5, and publishes a GitHub Release:
-```powershell
-git tag v2.1.7
-git push origin v2.1.7
-```
-
 ### CLI Arguments
 - `"Multi Verse RS.exe" --launch-app "<app_id>"` — Launch clone `<app_id>` directly (prompts PIN / Windows Hello if locked).
 - `"Multi Verse RS.exe" --runtime-dir "<dir>"` — Override runtime data directory (default: `%LOCALAPPDATA%\SecureVault`).
