@@ -9,6 +9,7 @@
 [![Version](https://img.shields.io/badge/version-2.1.3-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
+[![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-dc2626.svg)](LICENSE)
 
 </div>
 
@@ -74,6 +75,12 @@ git push origin v2.1.3
 - `"Multi Verse RS.exe" --launch-app "<app_id>"` — Launch clone `<app_id>` directly (prompts PIN / Windows Hello if locked).
 - `"Multi Verse RS.exe" --runtime-dir "<dir>"` — Override runtime data directory (default: `%LOCALAPPDATA%\SecureVault`).
 - `"Multi Verse RS.exe" --embed-icon "<target.exe>" "<icon.ico>"` — Embed a `.ico` file into a Windows `.exe` PE resource table.
+
+---
+
+## 📄 License
+
+Copyright © 2026 **toanbbpro**. **All Rights Reserved.** See [LICENSE](LICENSE) for full terms.
 
 ---
 

@@ -1,0 +1,35 @@
+Copyright (c) 2026 toanbbpro. All Rights Reserved.
+
+Multi Verse RS — Proprietary Freeware / Source-Available License
+
+1. Grant of Use
+   You are permitted to download and use official compiled releases of
+   Multi Verse RS free of charge for personal or internal use.
+
+2. Restrictions
+   Without prior written permission from the copyright holder (toanbbpro),
+   you may NOT:
+   - Redistribute, repackage, sell, rent, lease, or sublicense the software
+     or its source code, in whole or in part;
+   - Modify, reverse-engineer, bypass, or remove branding, notices, licensing
+     mechanisms, or monetization/advertising components and redistribute
+     derivative builds;
+   - Use the name "Multi Verse RS" or its logos to endorse or promote
+     unauthorized builds or services.
+
+3. Source Visibility
+   Public access to this repository is provided solely for transparency and
+   review. Viewing or cloning the source code does not grant any open-source
+   license or redistribution rights.
+
+4. Third-Party Components
+   Multi Verse RS incorporates open-source Rust crates (including MIT,
+   Apache-2.0, and MPL-2.0 licensed libraries). All third-party libraries
+   remain subject to their respective licenses.
+
+5. Disclaimer
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+   ARISING FROM THE USE OF THIS SOFTWARE.

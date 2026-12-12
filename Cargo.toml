@@ -2,6 +2,8 @@
 name = "multi_verse_rs"
 version = "2.1.3"
 edition = "2021"
+license-file = "LICENSE"
+publish = false
 description = "Multi Verse RS v2.1.3 — Isolated Windows App Clone Launcher & Vault (Rust)"
 
 [lib]

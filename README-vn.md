@@ -9,6 +9,7 @@
 [![Phiên bản](https://img.shields.io/badge/version-2.1.3-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Nền tảng](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
+[![Giấy phép](https://img.shields.io/badge/license-All%20Rights%20Reserved-dc2626.svg)](LICENSE)
 
 </div>
 
@@ -74,6 +75,12 @@ git push origin v2.1.3
 - `"Multi Verse RS.exe" --launch-app "<app_id>"` — Khởi chạy trực tiếp bản clone `<app_id>` (hiện popup PIN / Windows Hello nếu có khóa riêng).
 - `"Multi Verse RS.exe" --runtime-dir "<dir>"` — Chỉ định thư mục dữ liệu runtime tùy chọn (mặc định: `%LOCALAPPDATA%\SecureVault`).
 - `"Multi Verse RS.exe" --embed-icon "<target.exe>" "<icon.ico>"` — Nhúng biểu tượng `.ico` vào tài nguyên PE của tệp `.exe`.
+
+---
+
+## 📄 Giấy phép
+
+Bản quyền © 2026 **toanbbpro**. **All Rights Reserved (Bảo lưu mọi quyền).** Xem chi tiết tại [LICENSE](LICENSE).
 
 ---
 
