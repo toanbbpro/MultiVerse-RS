@@ -2646,8 +2646,8 @@ impl MultiVerseApp {
                     |ui| {
                         ui.label(
                             RichText::new(l.t(
-                                "Ý tưởng và beta bởi GymHome. Rust rewrite và maintenance bởi ToànBB.",
-                                "Concept & beta by GymHome. Rust rewrite & maintenance by ToànBB.",
+                                "Ý tưởng và beta bởi GymHome. Rust rewrite và maintained bởi ToànBB.",
+                                "Concept & beta by GymHome. Rust rewrite & maintained by ToànBB.",
                             ))
                             .size(11.5)
                             .italics()
