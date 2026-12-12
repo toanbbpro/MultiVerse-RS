@@ -48,22 +48,26 @@ jobs:
             Copy-Item "assets\bg\*" "$distDir\assets\bg\" -Recurse -Force
           }
 
-      - name: Install WiX v5 CLI
-        run: dotnet tool install --global wix --version 5.0.2
+      - name: Install WiX v5 CLI & UI extension
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
 
       - name: Build MSI installer
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v2.0.0" }
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v2.1.4" }
           if ($tag -match '^v?(\d+\.\d+\.\d+)') {
             $msiVersion = $Matches[1]
           } else {
-            $msiVersion = "2.0.0"
+            $msiVersion = "2.1.4"
           }
 
           $distDir = (Resolve-Path "dist\Multi Verse RS").Path
+          $licenseRtf = (Resolve-Path "installer\License.rtf").Path
           $outMsi = "dist\MultiVerseRS_${tag}_x64.msi"
-          wix build "installer\MultiVerseRS.wxs" -arch x64 -d "Version=$msiVersion" -d "DistDir=$distDir" -o $outMsi
+          wix build "installer\MultiVerseRS.wxs" -ext WixToolset.UI.wixext -arch x64 -d "Version=$msiVersion" -d "DistDir=$distDir" -d "LicenseRtf=$licenseRtf" -o $outMsi
 
           if (-not (Test-Path $outMsi)) {
             throw "MSI output was not created: $outMsi"

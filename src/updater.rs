@@ -156,17 +156,84 @@ pub fn download_and_launch_msi(info: &UpdateInfo) -> Result<PathBuf, String> {
 }
 
 fn launch_msi_installer(msi_path: &Path) -> Result<(), String> {
-    let mut cmd = Command::new("msiexec.exe");
-    cmd.arg("/i").arg(msi_path).arg("/passive");
     #[cfg(windows)]
     {
+        use crate::guard::strip_extended_length_prefix;
         use std::os::windows::process::CommandExt;
+
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-        cmd.creation_flags(CREATE_NEW_PROCESS_GROUP);
+
+        let cur_exe = env::current_exe()
+            .map(strip_extended_length_prefix)
+            .ok();
+        let msi_str = strip_extended_length_prefix(msi_path.to_path_buf())
+            .to_string_lossy()
+            .to_string();
+
+        // Preserve custom install folder when upgrading an installed copy
+        let install_dir = cur_exe
+            .as_ref()
+            .and_then(|p| p.parent())
+            .filter(|dir| {
+                let low = dir.to_string_lossy().to_ascii_lowercase();
+                dir.join("assets").is_dir() && !low.contains(r"\target\debug") && !low.contains(r"\target\release")
+            })
+            .map(|d| d.to_string_lossy().to_string())
+            .unwrap_or_default();
+
+        let relaunch_exe = cur_exe
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default();
+
+        let parent_pid = std::process::id().to_string();
+
+        // Hidden PowerShell runner: waits for this process to exit, runs msiexec /passive,
+        // and automatically relaunches Multi Verse RS.exe once the upgrade completes.
+        let ps_script = r#"
+if ($env:MVRS_PARENT_PID) {
+    Wait-Process -Id ([int]$env:MVRS_PARENT_PID) -Timeout 5 -ErrorAction SilentlyContinue
+}
+Start-Sleep -Milliseconds 250
+$msiArgs = @('/i', ('"' + $env:MVRS_MSI_PATH + '"'), '/passive')
+if ($env:MVRS_INSTALL_DIR) {
+    $msiArgs += ('INSTALLFOLDER="' + $env:MVRS_INSTALL_DIR + '"')
+}
+$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList $msiArgs -Wait -PassThru
+if ($p.ExitCode -eq 0 -or $p.ExitCode -eq 3010) {
+    $target = $env:MVRS_RELAUNCH_EXE
+    if (-not $target -or -not (Test-Path -LiteralPath $target)) {
+        $target = Join-Path $env:ProgramFiles 'Multi Verse RS\Multi Verse RS.exe'
     }
-    cmd.spawn()
-        .map_err(|e| format!("Failed to start msiexec: {}", e))?;
-    Ok(())
+    if (Test-Path -LiteralPath $target) {
+        Start-Process -FilePath $target
+    }
+}
+"#;
+
+        Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                ps_script,
+            ])
+            .env("MVRS_PARENT_PID", &parent_pid)
+            .env("MVRS_MSI_PATH", &msi_str)
+            .env("MVRS_INSTALL_DIR", &install_dir)
+            .env("MVRS_RELAUNCH_EXE", &relaunch_exe)
+            .creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
+            .spawn()
+            .map_err(|e| format!("Failed to start MSI updater helper: {}", e))?;
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = msi_path;
+        Err("MSI installer is only supported on Windows.".into())
+    }
 }
 
 /// Native Windows HTTPS GET streaming via WinHTTP (supports system proxy, TLS 1.2/1.3, and 302 redirects).
