@@ -22,6 +22,7 @@ pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub enum CliAction {
     RunGui {
         runtime_dir: Option<PathBuf>,
+        start_minimized: bool,
     },
     LaunchApp {
         app_id: String,
@@ -38,6 +39,7 @@ pub fn parse_cli_args(args: &[String]) -> CliAction {
     let mut runtime_dir: Option<PathBuf> = None;
     let mut embed_exe: Option<PathBuf> = None;
     let mut embed_ico: Option<PathBuf> = None;
+    let mut start_minimized = false;
 
     let mut i = 1;
     while i < args.len() {
@@ -55,6 +57,10 @@ pub fn parse_cli_args(args: &[String]) -> CliAction {
                 embed_ico = Some(PathBuf::from(&args[i + 2]));
                 i += 3;
             }
+            "--minimized" | "--hidden" => {
+                start_minimized = true;
+                i += 1;
+            }
             _ => i += 1,
         }
     }
@@ -68,7 +74,10 @@ pub fn parse_cli_args(args: &[String]) -> CliAction {
             runtime_dir,
         };
     }
-    CliAction::RunGui { runtime_dir }
+    CliAction::RunGui {
+        runtime_dir,
+        start_minimized,
+    }
 }
 
 /// Outcome of the headless/locked shortcut launch pipeline.

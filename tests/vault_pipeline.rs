@@ -360,7 +360,24 @@ fn test_per_clone_lock_pin_and_windows_hello_shortcut_flow() {
 fn test_cli_parsing_and_sanitize_and_windows_hello_probe() {
     assert_eq!(
         parse_cli_args(&["app.exe".into()]),
-        CliAction::RunGui { runtime_dir: None }
+        CliAction::RunGui {
+            runtime_dir: None,
+            start_minimized: false,
+        }
+    );
+    assert_eq!(
+        parse_cli_args(&["app.exe".into(), "--minimized".into()]),
+        CliAction::RunGui {
+            runtime_dir: None,
+            start_minimized: true,
+        }
+    );
+    assert_eq!(
+        parse_cli_args(&["app.exe".into(), "--hidden".into()]),
+        CliAction::RunGui {
+            runtime_dir: None,
+            start_minimized: true,
+        }
     );
     assert_eq!(
         parse_cli_args(&[
@@ -401,6 +418,13 @@ fn test_cli_parsing_and_sanitize_and_windows_hello_probe() {
     assert_eq!(Lang::load_from_runtime(tmp_lang.path()), Lang::Vi);
     Lang::En.save_to_runtime(tmp_lang.path());
     assert_eq!(Lang::load_from_runtime(tmp_lang.path()), Lang::En);
+
+    let ctrl_pref = SecureVaultController::new(tmp_lang.path(), tmp_lang.path());
+    assert!(!ctrl_pref.load_start_hidden());
+    ctrl_pref.save_start_hidden(true);
+    assert!(ctrl_pref.load_start_hidden());
+    ctrl_pref.save_start_hidden(false);
+    assert!(!ctrl_pref.load_start_hidden());
 
     // Live native WinRT Windows Hello availability probe (read-only, no UI)
     let hello = WindowsHelloAuthenticator::check_windows_hello_availability(Lang::En);

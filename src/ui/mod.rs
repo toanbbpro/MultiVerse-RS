@@ -12,7 +12,10 @@ use crate::{APP_NAME, APP_VERSION};
 use eframe::egui;
 use std::sync::Arc;
 
-pub fn run_main_gui(controller: Arc<SecureVaultController>) -> Result<(), String> {
+pub fn run_main_gui(
+    controller: Arc<SecureVaultController>,
+    start_minimized: bool,
+) -> Result<(), String> {
     let win_title = format!("{} v{}", APP_NAME, APP_VERSION);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(win_title.clone())
@@ -43,7 +46,11 @@ pub fn run_main_gui(controller: Arc<SecureVaultController>) -> Result<(), String
         options,
         Box::new(move |cc| {
             install_vietnamese_fonts(&cc.egui_ctx);
-            Ok(Box::new(MultiVerseApp::new(controller, &cc.egui_ctx)))
+            Ok(Box::new(MultiVerseApp::new(
+                controller,
+                &cc.egui_ctx,
+                start_minimized,
+            )))
         }),
     )
     .map_err(|e| format!("GUI init error: {}", e))

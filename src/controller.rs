@@ -533,6 +533,21 @@ impl SecureVaultController {
         let _ = fs::write(self.runtime_dir.join("ui_theme.txt"), v);
     }
 
+    pub fn load_start_hidden(&self) -> bool {
+        let p = self.runtime_dir.join("ui_start_hidden.txt");
+        if let Ok(raw) = fs::read_to_string(p) {
+            return matches!(raw.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes");
+        }
+        false
+    }
+
+    pub fn save_start_hidden(&self, hidden: bool) {
+        let _ = fs::write(
+            self.runtime_dir.join("ui_start_hidden.txt"),
+            if hidden { "1" } else { "0" },
+        );
+    }
+
     pub fn is_windows_startup_enabled(&self) -> bool {
         #[cfg(windows)]
         {
@@ -567,9 +582,12 @@ impl SecureVaultController {
     }
 
     pub fn set_windows_startup_enabled(&self, enabled: bool, lang: Lang) -> Result<String, String> {
-        let exe_cmd = env::current_exe()
+        let mut exe_cmd = env::current_exe()
             .map(|p| format!("\"{}\"", crate::guard::strip_extended_length_prefix(p).display()))
             .unwrap_or_else(|_| "\"Multi Verse RS.exe\"".into());
+        if self.load_start_hidden() {
+            exe_cmd.push_str(" --minimized");
+        }
 
         #[cfg(windows)]
         {

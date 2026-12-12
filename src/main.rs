@@ -40,7 +40,10 @@ fn main() -> ExitCode {
                 }
             }
         }
-        CliAction::RunGui { runtime_dir } => {
+        CliAction::RunGui {
+            runtime_dir,
+            start_minimized,
+        } => {
             #[cfg(windows)]
             unsafe {
                 let app_id = windows::core::HSTRING::from("toanbbpro.MultiVerseRS");
@@ -49,7 +52,8 @@ fn main() -> ExitCode {
             let rt = runtime_dir.unwrap_or_else(SecureVaultController::default_runtime_dir);
             let bundle = SecureVaultController::default_bundle_dir();
             let controller = Arc::new(SecureVaultController::new(rt, bundle));
-            if let Err(e) = multi_verse_rs::ui::run_main_gui(controller) {
+            let minimized = start_minimized || controller.load_start_hidden();
+            if let Err(e) = multi_verse_rs::ui::run_main_gui(controller, minimized) {
                 show_native_error_box(&format!("{} — Startup Error", APP_NAME), &e);
                 return ExitCode::from(1);
             }

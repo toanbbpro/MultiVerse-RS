@@ -72,6 +72,8 @@ pub struct MultiVerseApp {
     // Security & settings state
     hello_status: WindowsHelloStatus,
     win_startup_enabled: bool,
+    start_hidden_enabled: bool,
+    start_minimized_pending: bool,
     win_startup_status: String,
     backup_include_auth: bool,
     status_toast: Option<(String, std::time::Instant)>,
@@ -96,13 +98,18 @@ pub struct MultiVerseApp {
 }
 
 impl MultiVerseApp {
-    pub fn new(controller: Arc<SecureVaultController>, ctx: &egui::Context) -> Self {
+    pub fn new(
+        controller: Arc<SecureVaultController>,
+        ctx: &egui::Context,
+        start_minimized: bool,
+    ) -> Self {
         let saved_theme = ThemeMode::from_str_lossy(&controller.load_saved_theme());
         let saved_lang = controller.load_saved_lang();
         apply_egui_visuals(ctx, saved_theme);
 
         let icons = IconCache::new(controller.bundle_dir.clone(), controller.runtime_dir.clone());
         let win_startup_enabled = controller.is_windows_startup_enabled();
+        let start_hidden_enabled = controller.load_start_hidden();
         let win_startup_status = Self::default_startup_status(win_startup_enabled, saved_lang);
         let hello_status = controller.get_windows_hello_status(saved_lang);
 
@@ -130,6 +137,8 @@ impl MultiVerseApp {
             custom_icons: BTreeMap::new(),
             hello_status,
             win_startup_enabled,
+            start_hidden_enabled,
+            start_minimized_pending: start_minimized,
             win_startup_status,
             backup_include_auth: false,
             status_toast: None,
@@ -2494,6 +2503,41 @@ impl MultiVerseApp {
                                 }
                             }
                         }
+                        let mut hidden = self.start_hidden_enabled;
+                        if ui
+                            .checkbox(
+                                &mut hidden,
+                                l.t(
+                                    "Khởi động ẩn cửa sổ chính (thu nhỏ xuống thanh tác vụ)",
+                                    "Start with main window hidden (minimized to taskbar)",
+                                ),
+                            )
+                            .on_hover_text(l.t(
+                                "Tự động thu nhỏ cửa sổ chính xuống thanh tác vụ khi mở Multi Verse RS",
+                                "Automatically minimize the main window to the taskbar on startup",
+                            ))
+                            .changed()
+                        {
+                            self.start_hidden_enabled = hidden;
+                            self.controller.save_start_hidden(hidden);
+                            if self.win_startup_enabled {
+                                if let Ok(msg) = self.controller.set_windows_startup_enabled(true, l)
+                                {
+                                    self.win_startup_status = msg;
+                                }
+                            }
+                            self.set_toast(if hidden {
+                                l.t(
+                                    "Đã bật khởi động ẩn cửa sổ chính.",
+                                    "Start minimized enabled.",
+                                )
+                            } else {
+                                l.t(
+                                    "Đã tắt khởi động ẩn cửa sổ chính.",
+                                    "Start minimized disabled.",
+                                )
+                            });
+                        }
                         ui.add_space(6.0);
                         ui.label(
                             RichText::new(&self.win_startup_status)
@@ -3520,6 +3564,10 @@ impl MultiVerseApp {
 
 impl eframe::App for MultiVerseApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.start_minimized_pending {
+            self.start_minimized_pending = false;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
         self.poll_background_tasks(ctx);
         if self.scanning_installed
             || self.update_checking
