@@ -170,7 +170,7 @@ pub fn run_shortcut_pin_prompt(
     let win_title = format!("{} — {}", lang.t("Mở khóa", "Unlock"), app_name);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(win_title.clone())
-        .with_inner_size([400.0, 265.0])
+        .with_inner_size([420.0, 276.0])
         .with_resizable(false)
         .with_decorations(false)
         .with_always_on_top();
@@ -228,32 +228,33 @@ pub fn run_shortcut_pin_prompt(
                 .frame(panel_frame)
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
-                        let drag_resp = ui.interact(
-                            egui::Rect::from_min_size(ui.cursor().min, Vec2::new(310.0, 26.0)),
-                            ui.id().with("drag_pin_bar"),
-                            egui::Sense::drag(),
-                        );
+                        let drag_w = (ui.available_width() - 36.0).max(160.0);
+                        let (drag_rect, drag_resp) =
+                            ui.allocate_exact_size(Vec2::new(drag_w, 26.0), egui::Sense::drag());
                         if drag_resp.drag_started() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
                         }
-                        ui.label(
-                            RichText::new(format!(
+                        ui.painter().text(
+                            egui::pos2(drag_rect.left(), drag_rect.center().y),
+                            egui::Align2::LEFT_CENTER,
+                            format!(
                                 "{} — {}",
                                 APP_NAME.to_uppercase(),
                                 l.t("XÁC THỰC CLONE", "CLONE AUTH")
-                            ))
-                            .size(11.0)
-                            .strong()
-                            .color(p.text_muted),
+                            ),
+                            egui::FontId::proportional(11.5),
+                            p.text_muted,
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui
                                 .add(
-                                    Button::new(RichText::new("✕").color(p.text_primary).size(12.0))
-                                        .fill(Color32::TRANSPARENT)
-                                        .stroke(Stroke::NONE)
-                                        .min_size(Vec2::new(24.0, 24.0)),
+                                    Button::new(RichText::new("✕").color(p.text_primary).size(12.5))
+                                        .fill(p.btn_sec_bg)
+                                        .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                        .corner_radius(CornerRadius::same(7))
+                                        .min_size(Vec2::new(26.0, 26.0)),
                                 )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
                                 .clicked()
                             {
                                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -305,7 +306,7 @@ pub fn run_shortcut_pin_prompt(
                         TextEdit::singleline(&mut self.pin)
                             .password(true)
                             .hint_text(l.t("Nhập mã PIN...", "Enter PIN..."))
-                            .desired_width(ui.available_width())
+                            .desired_width((ui.available_width() - 24.0).max(120.0))
                             .margin(Margin::symmetric(12, 9))
                             .vertical_align(Align::Center),
                     );
@@ -464,7 +465,7 @@ pub fn show_centered_modal(
         .show(ctx, |ui| {
             let (rect, _) = ui.allocate_exact_size(screen.size(), egui::Sense::click());
             ui.painter()
-                .rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(4, 8, 18, 140));
+                .rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(4, 8, 18, 165));
         });
 
     egui::Window::new(RichText::new(title).size(14.5).strong().color(p.text_primary))
@@ -474,13 +475,17 @@ pub fn show_centered_modal(
         .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
         .min_width(width)
         .max_width(width)
+        .default_width(width)
         .order(egui::Order::Foreground)
         .frame(
             Frame::new()
                 .fill(p.card_bg)
                 .stroke(Stroke::new(1.2_f32, p.card_border))
                 .corner_radius(CornerRadius::same(14))
-                .inner_margin(Margin::same(18)),
+                .inner_margin(Margin::same(20)),
         )
-        .show(ctx, content);
+        .show(ctx, |ui| {
+            ui.set_width((width - 40.0).max(200.0));
+            content(ui);
+        });
 }

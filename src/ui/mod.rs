@@ -15,8 +15,8 @@ pub fn run_main_gui(controller: Arc<SecureVaultController>) -> Result<(), String
     let win_title = format!("{} v{}", APP_NAME, APP_VERSION);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(win_title.clone())
-        .with_inner_size([980.0, 680.0])
-        .with_min_inner_size([820.0, 560.0])
+        .with_inner_size([1020.0, 700.0])
+        .with_min_inner_size([840.0, 580.0])
         .with_decorations(false);
 
     if let Some(ico_path) = controller.fallback_app_ico() {

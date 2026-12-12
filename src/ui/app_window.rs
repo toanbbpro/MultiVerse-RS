@@ -431,24 +431,34 @@ impl MultiVerseApp {
 
     fn render_custom_title_bar(&mut self, ctx: &egui::Context, p: ThemePalette) {
         let l = self.lang;
+        let is_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
         egui::TopBottomPanel::top("custom_title_bar")
-            .exact_height(38.0)
+            .exact_height(42.0)
             .frame(Frame::new().fill(Color32::TRANSPARENT).inner_margin(Margin {
-                left: 12,
-                right: 12,
-                top: 6,
-                bottom: 2,
+                left: 14,
+                right: 14,
+                top: 7,
+                bottom: 5,
             }))
             .show(ctx, |ui| {
+                let right_controls_w = if self.update_available.is_some() {
+                    264.0
+                } else {
+                    174.0
+                };
                 ui.horizontal(|ui| {
-                    let drag_width = (ui.available_width() - 144.0).max(120.0);
-                    let (drag_rect, drag_resp) =
-                        ui.allocate_exact_size(Vec2::new(drag_width, 28.0), Sense::drag());
-                    if drag_resp.drag_started() {
+                    let drag_width = (ui.available_width() - right_controls_w).max(120.0);
+                    let (drag_rect, drag_resp) = ui.allocate_exact_size(
+                        Vec2::new(drag_width, 28.0),
+                        Sense::click_and_drag(),
+                    );
+                    if drag_resp.double_clicked() {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!is_maximized));
+                    } else if drag_resp.drag_started() {
                         ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
                     }
 
-                    let mut title_x = drag_rect.left() + 4.0;
+                    let mut title_x = drag_rect.left() + 2.0;
                     if let Some(brand) = self.icons.brand_icon(ctx) {
                         let ic_rect = Rect::from_min_size(
                             egui::pos2(title_x, drag_rect.center().y - 10.0),
@@ -473,46 +483,80 @@ impl MultiVerseApp {
                         egui::pos2(brand_galley.right() + 8.0, drag_rect.center().y + 0.5),
                         egui::Align2::LEFT_CENTER,
                         format!("v{}", APP_VERSION),
-                        egui::FontId::proportional(10.5),
+                        egui::FontId::proportional(11.5),
                         p.text_muted,
                     );
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let close_btn = ui.add(
-                            Button::new(RichText::new("✕").size(13.0).strong().color(p.text_primary))
+                        let close_btn = ui
+                            .add(
+                                Button::new(
+                                    RichText::new("✕").size(13.0).strong().color(p.text_primary),
+                                )
                                 .fill(p.btn_sec_bg)
                                 .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
                                 .corner_radius(CornerRadius::same(7))
                                 .min_size(Vec2::new(34.0, 28.0)),
-                        );
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
                         if close_btn.on_hover_text(l.t("Đóng", "Close")).clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
 
-                        let min_btn = ui.add(
-                            Button::new(RichText::new("—").size(13.0).strong().color(p.text_primary))
+                        let max_glyph = if is_maximized { "❐" } else { "□" };
+                        let max_tip = if is_maximized {
+                            l.t("Khôi phục kích thước", "Restore")
+                        } else {
+                            l.t("Phóng to", "Maximize")
+                        };
+                        let max_btn = ui
+                            .add(
+                                Button::new(
+                                    RichText::new(max_glyph)
+                                        .size(12.5)
+                                        .strong()
+                                        .color(p.text_primary),
+                                )
                                 .fill(p.btn_sec_bg)
                                 .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
                                 .corner_radius(CornerRadius::same(7))
                                 .min_size(Vec2::new(34.0, 28.0)),
-                        );
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
+                        if max_btn.on_hover_text(max_tip).clicked() {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!is_maximized));
+                        }
+
+                        let min_btn = ui
+                            .add(
+                                Button::new(
+                                    RichText::new("—").size(13.0).strong().color(p.text_primary),
+                                )
+                                .fill(p.btn_sec_bg)
+                                .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                .corner_radius(CornerRadius::same(7))
+                                .min_size(Vec2::new(34.0, 28.0)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
                         if min_btn.on_hover_text(l.t("Thu nhỏ", "Minimize")).clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                         }
 
                         // Quick VI / EN language toggle pill
-                        let lang_btn = ui.add(
-                            Button::new(
-                                RichText::new(l.short_code())
-                                    .size(11.0)
-                                    .strong()
-                                    .color(p.btn_accent_text),
+                        let lang_btn = ui
+                            .add(
+                                Button::new(
+                                    RichText::new(l.short_code())
+                                        .size(11.5)
+                                        .strong()
+                                        .color(p.btn_accent_text),
+                                )
+                                .fill(p.btn_accent_bg)
+                                .stroke(Stroke::new(1.0_f32, p.btn_accent_border))
+                                .corner_radius(CornerRadius::same(7))
+                                .min_size(Vec2::new(38.0, 28.0)),
                             )
-                            .fill(p.btn_accent_bg)
-                            .stroke(Stroke::new(1.0_f32, p.btn_accent_border))
-                            .corner_radius(CornerRadius::same(7))
-                            .min_size(Vec2::new(38.0, 28.0)),
-                        );
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
                         if lang_btn
                             .on_hover_text(l.t("Switch to English", "Chuyển sang Tiếng Việt"))
                             .clicked()
@@ -520,22 +564,30 @@ impl MultiVerseApp {
                             self.set_lang(l.toggled());
                         }
 
-                        // Subtle Update available badge in title bar
+                        // Subtle Update available badge in title bar (vector icon, no emoji)
                         if let Some(ref upd) = self.update_available {
-                            let badge_lbl = format!("⬆ {}", upd.tag);
+                            let upd_hex = if self.theme == ThemeMode::Light {
+                                "#15803d"
+                            } else {
+                                "#86efac"
+                            };
+                            let upd_tex = self.icons.svg_icon(ctx, "refresh", upd_hex, 12).cloned();
                             if ui
                                 .add(
-                                    Button::new(
-                                        RichText::new(badge_lbl)
-                                            .size(11.0)
+                                    make_icon_btn(
+                                        upd_tex.as_ref(),
+                                        12.0,
+                                        RichText::new(&upd.tag)
+                                            .size(11.5)
                                             .strong()
                                             .color(p.chip_ok_text),
                                     )
                                     .fill(p.chip_ok_bg)
                                     .stroke(Stroke::new(1.0_f32, p.chip_ok_border))
                                     .corner_radius(CornerRadius::same(7))
-                                    .min_size(Vec2::new(66.0, 28.0)),
+                                    .min_size(Vec2::new(76.0, 28.0)),
                                 )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
                                 .on_hover_text(l.t(
                                     "Có bản cập nhật mới — bấm để tải và cài đặt",
                                     "New version available — click to download & install",
@@ -547,6 +599,13 @@ impl MultiVerseApp {
                         }
                     });
                 });
+
+                let rect = ui.max_rect();
+                ui.painter().hline(
+                    (rect.left() - 14.0)..=(rect.right() + 14.0),
+                    rect.bottom() + 4.0,
+                    Stroke::new(1.0_f32, p.sidebar_border),
+                );
             });
     }
 
@@ -601,7 +660,7 @@ impl MultiVerseApp {
                                             "Nhập mã PIN (tối thiểu 4 ký tự)",
                                             "Enter PIN (min 4 characters)",
                                         ))
-                                        .desired_width(ui.available_width())
+                                        .desired_width((ui.available_width() - 26.0).max(160.0))
                                         .margin(Margin::symmetric(12, 9))
                                         .vertical_align(Align::Center),
                                 );
@@ -858,7 +917,8 @@ impl MultiVerseApp {
                                 };
 
                                 let (rect, resp) =
-                                    ui.allocate_exact_size(Vec2::new(66.0, 58.0), Sense::click());
+                                    ui.allocate_exact_size(Vec2::new(68.0, 58.0), Sense::click());
+                                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                                 let fill = if active {
                                     p.nav_active_bg
                                 } else if resp.hovered() {
@@ -866,18 +926,25 @@ impl MultiVerseApp {
                                 } else {
                                     Color32::TRANSPARENT
                                 };
+                                let hover_border = if active {
+                                    border
+                                } else if resp.hovered() {
+                                    Stroke::new(1.0_f32, p.btn_sec_border)
+                                } else {
+                                    Stroke::NONE
+                                };
                                 ui.painter().rect(
                                     rect,
                                     CornerRadius::same(10),
                                     fill,
-                                    border,
+                                    hover_border,
                                     egui::StrokeKind::Inside,
                                 );
 
-                                if let Some(tex) = self.icons.svg_icon(ctx, icon_key, ic_hex, 22) {
+                                if let Some(tex) = self.icons.svg_icon(ctx, icon_key, ic_hex, 21) {
                                     let ic_rect = Rect::from_center_size(
                                         egui::pos2(rect.center().x, rect.top() + 20.0),
-                                        Vec2::splat(22.0),
+                                        Vec2::splat(21.0),
                                     );
                                     ui.painter().image(
                                         tex.id(),
@@ -893,7 +960,7 @@ impl MultiVerseApp {
                                     egui::pos2(rect.center().x, rect.bottom() - 13.0),
                                     egui::Align2::CENTER_CENTER,
                                     label,
-                                    egui::FontId::proportional(11.0),
+                                    egui::FontId::proportional(11.5),
                                     txt_col,
                                 );
 
@@ -914,7 +981,8 @@ impl MultiVerseApp {
                             ui.add_space(spacer);
 
                             let (rect, resp) =
-                                ui.allocate_exact_size(Vec2::new(66.0, 54.0), Sense::click());
+                                ui.allocate_exact_size(Vec2::new(68.0, 54.0), Sense::click());
+                            let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                             let fill = if resp.hovered() {
                                 Color32::from_rgba_unmultiplied(217, 119, 6, 115)
                             } else {
@@ -970,17 +1038,48 @@ impl MultiVerseApp {
         let l = self.lang;
         let is_light = self.theme == ThemeMode::Light;
         let st = self.controller.get_initial_state();
+        let content_w = ui.available_width();
+        let card_inner_w = (content_w - 30.0).max(240.0);
 
-        // Card 1: Add App Form
+        // Card 1: Add New Clone Form
         Frame::new()
             .fill(p.card_bg)
             .stroke(Stroke::new(1.0_f32, p.card_border))
             .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(14))
+            .inner_margin(Margin::symmetric(14, 11))
             .show(ui, |ui| {
+                ui.set_width(card_inner_w);
+
+                // Section header + elided isolated path on right
                 ui.horizontal(|ui| {
-                    let browse_w = 185.0;
-                    let input_w = (ui.available_width() - browse_w - 8.0).max(160.0);
+                    ui.label(
+                        RichText::new(l.t("Thêm phần mềm clone", "Add New Clone"))
+                            .size(14.0)
+                            .strong()
+                            .color(p.text_primary),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        let full_dir = st.apps_install_dir.display().to_string();
+                        let max_dir_chars = if card_inner_w >= 820.0 { 52 } else { 36 };
+                        ui.label(
+                            RichText::new(format!(
+                                "{}: {}",
+                                l.t("Thư mục riêng", "Isolated dir"),
+                                elide_middle(&full_dir, max_dir_chars)
+                            ))
+                            .size(11.5)
+                            .color(p.text_muted),
+                        )
+                        .on_hover_text(&full_dir);
+                    });
+                });
+
+                ui.add_space(6.0);
+
+                // Row 1: Path input + Browse button (exact width budget incl. TextEdit margin)
+                ui.horizontal(|ui| {
+                    let browse_w = 192.0;
+                    let input_w = (card_inner_w - browse_w - 8.0 - 22.0).max(120.0);
                     ui.add(
                         TextEdit::singleline(&mut self.app_path_input)
                             .hint_text(l.t(
@@ -988,59 +1087,73 @@ impl MultiVerseApp {
                                 "Browse or paste .exe / .msi path...",
                             ))
                             .desired_width(input_w)
-                            .margin(Margin::symmetric(10, 7))
+                            .margin(Margin::symmetric(10, 8))
                             .vertical_align(Align::Center),
                     );
                     let browse_hex = if is_light { "#1e293b" } else { "#f1f5f9" };
                     let browse_tex = self.icons.svg_icon(ctx, "browse", browse_hex, 14).cloned();
-                    if ui
-                        .add(
-                            make_icon_btn(
-                                browse_tex.as_ref(),
-                                14.0,
-                                RichText::new(l.t("Chọn tệp .exe / .msi...", "Browse .exe / .msi..."))
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add(
+                                make_icon_btn(
+                                    browse_tex.as_ref(),
+                                    14.0,
+                                    RichText::new(l.t(
+                                        "Chọn tệp .exe / .msi...",
+                                        "Browse .exe / .msi...",
+                                    ))
                                     .size(12.0)
                                     .color(p.text_primary),
+                                )
+                                .fill(p.btn_sec_bg)
+                                .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                .corner_radius(CornerRadius::same(9))
+                                .min_size(Vec2::new(browse_w, 33.0)),
                             )
-                            .fill(p.btn_sec_bg)
-                            .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
-                            .corner_radius(CornerRadius::same(10))
-                            .min_size(Vec2::new(browse_w, 32.0)),
-                        )
-                        .clicked()
-                    {
-                        if let Some(path) = rfd::FileDialog::new()
-                            .set_title(l.t("Chọn tệp bộ cài hoặc ứng dụng", "Select installer or executable"))
-                            .add_filter(
-                                l.t("Ứng dụng & Bộ cài", "Apps & Installers"),
-                                &["exe", "msi", "bat", "cmd"],
-                            )
-                            .pick_file()
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .clicked()
                         {
-                            if self.app_name_input.trim().is_empty() {
-                                if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                                    self.app_name_input = stem.to_string();
+                            if let Some(path) = rfd::FileDialog::new()
+                                .set_title(l.t(
+                                    "Chọn tệp bộ cài hoặc ứng dụng",
+                                    "Select installer or executable",
+                                ))
+                                .add_filter(
+                                    l.t("Ứng dụng & Bộ cài", "Apps & Installers"),
+                                    &["exe", "msi", "bat", "cmd"],
+                                )
+                                .pick_file()
+                            {
+                                if self.app_name_input.trim().is_empty() {
+                                    if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                                        self.app_name_input = stem.to_string();
+                                    }
                                 }
+                                self.app_path_input = path.to_string_lossy().to_string();
                             }
-                            self.app_path_input = path.to_string_lossy().to_string();
                         }
-                    }
+                    });
                 });
 
-                ui.add_space(6.0);
+                ui.add_space(8.0);
 
+                // Row 2: Display name + Mode + Silent install + Add button
                 ui.horizontal(|ui| {
-                    let name_w = (ui.available_width() - 480.0).max(180.0);
+                    let mode_w = 178.0;
+                    let silent_w = 104.0;
+                    let add_w = 152.0;
+                    let name_w = (card_inner_w - mode_w - silent_w - add_w - 24.0 - 22.0).max(120.0);
                     ui.add(
                         TextEdit::singleline(&mut self.app_name_input)
                             .hint_text(l.t("Tên hiển thị phần mềm...", "Display name..."))
                             .desired_width(name_w)
-                            .margin(Margin::symmetric(10, 7))
+                            .margin(Margin::symmetric(10, 8))
                             .vertical_align(Align::Center),
                     );
 
                     ComboBox::from_id_salt("app_mode_combo")
-                        .width(195.0)
+                        .width(mode_w)
+                        .height(33.0)
                         .selected_text(app_mode_label(&self.app_mode, l))
                         .show_ui(ui, |ui| {
                             for key in ["auto", "installer", "portable_copy", "app"] {
@@ -1068,14 +1181,18 @@ impl MultiVerseApp {
                                 )
                                 .fill(p.primary_bg)
                                 .stroke(Stroke::new(1.0_f32, p.primary_border))
-                                .corner_radius(CornerRadius::same(10))
-                                .min_size(Vec2::new(142.0, 32.0)),
+                                .corner_radius(CornerRadius::same(9))
+                                .min_size(Vec2::new(add_w, 33.0)),
                             )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .clicked()
                         {
                             if self.app_path_input.trim().is_empty() {
                                 if let Some(path) = rfd::FileDialog::new()
-                                    .set_title(l.t("Chọn tệp bộ cài hoặc ứng dụng", "Select installer or executable"))
+                                    .set_title(l.t(
+                                        "Chọn tệp bộ cài hoặc ứng dụng",
+                                        "Select installer or executable",
+                                    ))
                                     .add_filter(
                                         l.t("Ứng dụng & Bộ cài", "Apps & Installers"),
                                         &["exe", "msi", "bat", "cmd"],
@@ -1084,7 +1201,9 @@ impl MultiVerseApp {
                                 {
                                     self.app_path_input = path.to_string_lossy().to_string();
                                     if self.app_name_input.trim().is_empty() {
-                                        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                                        if let Some(stem) =
+                                            path.file_stem().and_then(|s| s.to_str())
+                                        {
                                             self.app_name_input = stem.to_string();
                                         }
                                     }
@@ -1119,21 +1238,6 @@ impl MultiVerseApp {
                         }
                     });
                 });
-
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(format!(
-                                "{}: {}",
-                                l.t("Thư mục riêng", "Isolated dir"),
-                                st.apps_install_dir.display()
-                            ))
-                            .size(10.5)
-                            .color(p.text_muted),
-                        );
-                    });
-                });
             });
 
         ui.add_space(8.0);
@@ -1143,28 +1247,26 @@ impl MultiVerseApp {
             .fill(p.card_bg)
             .stroke(Stroke::new(1.0_f32, p.card_border))
             .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(14))
+            .inner_margin(Margin::symmetric(14, 11))
             .show(ui, |ui| {
+                ui.set_width(card_inner_w);
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new(l.t(
                             "Ứng dụng đang cài sẵn trên máy",
                             "Installed Windows Applications",
                         ))
-                        .size(14.5)
+                        .size(14.0)
                         .strong()
                         .color(p.text_primary),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let hint = if self.scanning_installed {
-                            l.t(
-                                "Đang quét danh sách ứng dụng trên máy...",
-                                "Scanning installed apps...",
-                            )
-                            .into()
+                            l.t("Đang quét ứng dụng trên máy...", "Scanning installed apps...")
+                                .into()
                         } else if self.installed_apps.is_empty() {
                             l.t(
-                                "Nhập từ khóa tìm kiếm để hiển thị ứng dụng cài sẵn",
+                                "Nhập từ khóa để hiển thị ứng dụng cài sẵn",
                                 "Type a keyword to filter installed apps",
                             )
                             .into()
@@ -1183,9 +1285,17 @@ impl MultiVerseApp {
                     });
                 });
 
-                ui.add_space(6.0);
+                ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    let filter_w = (ui.available_width() - 340.0).max(160.0);
+                    let scan_w = 162.0;
+                    let exe_chk_w = 156.0;
+                    let clear_extra = if self.installed_filter.is_empty() {
+                        0.0
+                    } else {
+                        36.0
+                    };
+                    let filter_w =
+                        (card_inner_w - scan_w - exe_chk_w - clear_extra - 16.0 - 22.0).max(120.0);
                     ui.add(
                         TextEdit::singleline(&mut self.installed_filter)
                             .hint_text(l.t(
@@ -1193,9 +1303,24 @@ impl MultiVerseApp {
                                 "Filter by app name or publisher...",
                             ))
                             .desired_width(filter_w)
-                            .margin(Margin::symmetric(10, 7))
+                            .margin(Margin::symmetric(10, 8))
                             .vertical_align(Align::Center),
                     );
+                    if !self.installed_filter.is_empty()
+                        && ui
+                            .add(
+                                Button::new(RichText::new("✕").size(12.0).color(p.text_muted))
+                                    .fill(p.btn_sec_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                    .corner_radius(CornerRadius::same(8))
+                                    .min_size(Vec2::new(28.0, 32.0)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(l.t("Xóa bộ lọc", "Clear filter"))
+                            .clicked()
+                    {
+                        self.installed_filter.clear();
+                    }
                     ui.checkbox(
                         &mut self.only_launchable,
                         l.t("Chỉ hiện có tệp .exe", "Only with .exe"),
@@ -1220,9 +1345,10 @@ impl MultiVerseApp {
                                 )
                                 .fill(p.primary_bg)
                                 .stroke(Stroke::new(1.0_f32, p.primary_border))
-                                .corner_radius(CornerRadius::same(10))
-                                .min_size(Vec2::new(155.0, 32.0)),
+                                .corner_radius(CornerRadius::same(9))
+                                .min_size(Vec2::new(scan_w, 33.0)),
                             )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .clicked()
                         {
                             self.start_installed_apps_scan(true);
@@ -1232,7 +1358,7 @@ impl MultiVerseApp {
 
                 let q = self.installed_filter.trim().to_lowercase();
                 if !q.is_empty() {
-                    ui.add_space(8.0);
+                    ui.add_space(10.0);
                     let matches: Vec<InstalledAppInfo> = self
                         .installed_apps
                         .iter()
@@ -1262,8 +1388,8 @@ impl MultiVerseApp {
                             .id_salt("installed_apps_scroll")
                             .max_height(155.0)
                             .show(ui, |ui| {
-                                let tile_w = 126.0;
-                                let cols = ((ui.available_width() / (tile_w + 8.0)).floor() as usize)
+                                let tile_w = 128.0;
+                                let cols = ((card_inner_w / (tile_w + 8.0)).floor() as usize)
                                     .clamp(2, 6);
                                 for chunk in matches.chunks(cols) {
                                     ui.horizontal(|ui| {
@@ -1274,9 +1400,11 @@ impl MultiVerseApp {
                                                 app.install_dir.clone()
                                             };
                                             let (rect, resp) = ui.allocate_exact_size(
-                                                Vec2::new(tile_w, 66.0),
+                                                Vec2::new(tile_w, 68.0),
                                                 Sense::click(),
                                             );
+                                            let resp = resp
+                                                .on_hover_cursor(egui::CursorIcon::PointingHand);
                                             let fill = if resp.hovered() {
                                                 p.btn_sec_bg
                                             } else {
@@ -1316,10 +1444,10 @@ impl MultiVerseApp {
                                                 );
                                             }
                                             ui.painter().text(
-                                                egui::pos2(rect.center().x, rect.bottom() - 12.0),
+                                                egui::pos2(rect.center().x, rect.bottom() - 13.0),
                                                 egui::Align2::CENTER_CENTER,
                                                 truncate_chars(&app.name, 16),
-                                                egui::FontId::proportional(11.0),
+                                                egui::FontId::proportional(11.5),
                                                 p.text_primary,
                                             );
                                             let tip = format!(
@@ -1342,58 +1470,82 @@ impl MultiVerseApp {
                 }
             });
 
-        ui.add_space(10.0);
+        ui.add_space(12.0);
 
-        // Section 3 Header: Added Clone Apps
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(format!(
-                    "{} ({})",
-                    l.t("Phần mềm riêng tư đã thêm", "Added Clone Apps"),
-                    self.vault_apps.len()
-                ))
-                .size(15.0)
-                .strong()
-                .color(p.text_primary),
-            );
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let ref_hex = if is_light { "#1e293b" } else { "#f1f5f9" };
-                let ref_tex = self.icons.svg_icon(ctx, "refresh", ref_hex, 13).cloned();
-                if ui
-                    .add(
-                        make_icon_btn(
-                            ref_tex.as_ref(),
-                            13.0,
-                            RichText::new(l.t("Làm mới", "Refresh"))
-                                .size(12.0)
-                                .color(p.text_primary),
+        // Section 3 Header: Added Clone Apps (strictly bounded to content_w)
+        ui.allocate_ui_with_layout(
+            Vec2::new(content_w, 32.0),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                ui.label(
+                    RichText::new(format!(
+                        "{} ({})",
+                        l.t("Phần mềm riêng tư đã thêm", "Added Clone Apps"),
+                        self.vault_apps.len()
+                    ))
+                    .size(15.0)
+                    .strong()
+                    .color(p.text_primary),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let ref_hex = if is_light { "#1e293b" } else { "#f1f5f9" };
+                    let ref_tex = self.icons.svg_icon(ctx, "refresh", ref_hex, 13).cloned();
+                    if ui
+                        .add(
+                            make_icon_btn(
+                                ref_tex.as_ref(),
+                                13.0,
+                                RichText::new(l.t("Làm mới", "Refresh"))
+                                    .size(12.0)
+                                    .color(p.text_primary),
+                            )
+                            .fill(p.btn_sec_bg)
+                            .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                            .corner_radius(CornerRadius::same(9))
+                            .min_size(Vec2::new(98.0, 30.0)),
                         )
-                        .fill(p.btn_sec_bg)
-                        .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
-                        .corner_radius(CornerRadius::same(9))
-                        .min_size(Vec2::new(96.0, 30.0)),
-                    )
-                    .clicked()
-                {
-                    self.icons.clear_app_icons();
-                    self.refresh_vault_apps();
-                }
-            });
-        });
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
+                        self.icons.clear_app_icons();
+                        self.refresh_vault_apps();
+                    }
+                });
+            },
+        );
 
-        ui.add_space(6.0);
+        ui.add_space(8.0);
 
         let apps_snapshot = self.vault_apps.clone();
         if apps_snapshot.is_empty() {
-            ui.add_space(12.0);
-            ui.label(
-                RichText::new(l.t(
-                    "Chưa có phần mềm nào trong danh sách. Hãy chọn ứng dụng ở trên để thêm bản clone mới.",
-                    "No clone apps yet. Select an app above to create your first isolated clone.",
-                ))
-                .size(12.5)
-                .color(p.text_muted),
-            );
+            Frame::new()
+                .fill(p.card_bg)
+                .stroke(Stroke::new(1.0_f32, p.card_border))
+                .corner_radius(CornerRadius::same(14))
+                .inner_margin(Margin::symmetric(20, 28))
+                .show(ui, |ui| {
+                    ui.set_width((content_w - 42.0).max(200.0));
+                    ui.vertical_centered(|ui| {
+                        ui.label(
+                            RichText::new(l.t(
+                                "Chưa có phần mềm clone nào",
+                                "No clone apps yet",
+                            ))
+                            .size(14.0)
+                            .strong()
+                            .color(p.text_primary),
+                        );
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new(l.t(
+                                "Chọn tệp .exe / .msi hoặc tìm ứng dụng cài sẵn ở trên để tạo môi trường clone đầu tiên.",
+                                "Pick an .exe / .msi or filter an installed app above to create your first isolated clone.",
+                            ))
+                            .size(12.0)
+                            .color(p.text_muted),
+                        );
+                    });
+                });
             return;
         }
 
@@ -1410,33 +1562,44 @@ impl MultiVerseApp {
             .id_salt("vault_apps_grid_scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                let avail_w = ui.available_width();
-                let cols = if avail_w >= 780.0 { 2 } else { 1 };
+                // Leave 10px right clearance so cards never touch the vertical scrollbar
+                let grid_w = (content_w - 10.0).max(300.0);
+                let cols = if grid_w >= 1220.0 {
+                    3
+                } else if grid_w >= 760.0 {
+                    2
+                } else {
+                    1
+                };
+                let col_gap = 12.0;
+                let col_w = ((grid_w - col_gap * (cols as f32 - 1.0)) / cols as f32).floor();
+                let inner_w = (col_w - 26.0).max(240.0);
 
-                for row_apps in apps_snapshot.chunks(cols) {
-                    ui.columns(cols, |columns| {
-                        for (col_idx, app) in row_apps.iter().enumerate() {
-                            let ui = &mut columns[col_idx];
+                egui::Grid::new("vault_clone_cards_grid")
+                    .num_columns(cols)
+                    .spacing(Vec2::new(col_gap, 10.0))
+                    .show(ui, |ui| {
+                        for (idx, app) in apps_snapshot.iter().enumerate() {
                             let aid = &app.record.app_id;
                             let custom_ic =
                                 self.custom_icons.get(aid).cloned().unwrap_or_default();
 
-                            Frame::new()
-                                .fill(p.app_card_bg)
-                                .stroke(Stroke::new(1.0_f32, p.app_card_border))
-                                .corner_radius(CornerRadius::same(12))
-                                .inner_margin(Margin::same(12))
-                                .show(ui, |ui| {
-                                    let card_inner_w = ui.available_width();
-                                    ui.set_width(card_inner_w);
+                            ui.vertical(|ui| {
+                                Frame::new()
+                                    .fill(p.app_card_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.app_card_border))
+                                    .corner_radius(CornerRadius::same(12))
+                                    .inner_margin(Margin::same(12))
+                                    .show(ui, |ui| {
+                                        ui.set_width(inner_w);
 
                                     // Row 1: Icon + Name/Path + Green "Open" button
                                     ui.horizontal(|ui| {
                                         Frame::new()
                                             .fill(p.icon_box_bg)
                                             .stroke(Stroke::new(1.0_f32, p.icon_box_border))
-                                            .corner_radius(CornerRadius::same(11))
-                                            .inner_margin(Margin::same(5))
+                                            .corner_radius(CornerRadius::same(10))
+                                            .inner_margin(Margin::same(4))
                                             .show(ui, |ui| {
                                                 if let Some(tex) = self.icons.app_icon(
                                                     ctx,
@@ -1464,15 +1627,18 @@ impl MultiVerseApp {
 
                                         ui.add_space(4.0);
 
-                                        let info_w = (card_inner_w - 44.0 - 88.0).max(90.0);
+                                        let open_w = 76.0;
+                                        let info_w = (inner_w - 40.0 - open_w - 20.0).max(90.0);
+                                        let max_path_chars =
+                                            ((info_w / 6.3).floor() as usize).clamp(22, 54);
                                         ui.allocate_ui_with_layout(
-                                            Vec2::new(info_w, 40.0),
+                                            Vec2::new(info_w, 38.0),
                                             Layout::top_down(Align::Min),
                                             |ui| {
                                                 ui.label(
                                                     RichText::new(truncate_chars(
                                                         &app.record.name,
-                                                        26,
+                                                        28,
                                                     ))
                                                     .size(14.5)
                                                     .strong()
@@ -1489,17 +1655,22 @@ impl MultiVerseApp {
                                                     &app.record.exe_path
                                                 };
                                                 ui.label(
-                                                    RichText::new(elide_middle(raw_path, 38))
-                                                        .size(10.5)
-                                                        .color(p.text_muted),
+                                                    RichText::new(elide_middle(
+                                                        raw_path,
+                                                        max_path_chars,
+                                                    ))
+                                                    .size(11.5)
+                                                    .color(p.text_muted),
                                                 )
                                                 .on_hover_text(raw_path);
                                             },
                                         );
 
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                            let open_tex =
-                                                self.icons.svg_icon(ctx, "open", "#ffffff", 13).cloned();
+                                            let open_tex = self
+                                                .icons
+                                                .svg_icon(ctx, "open", "#ffffff", 13)
+                                                .cloned();
                                             let open_btn = make_icon_btn(
                                                 open_tex.as_ref(),
                                                 12.0,
@@ -1511,8 +1682,12 @@ impl MultiVerseApp {
                                             .fill(p.success_bg)
                                             .stroke(Stroke::new(1.0_f32, p.success_border))
                                             .corner_radius(CornerRadius::same(8))
-                                            .min_size(Vec2::new(72.0, 31.0));
-                                            if ui.add(open_btn).clicked() {
+                                            .min_size(Vec2::new(open_w, 30.0));
+                                            if ui
+                                                .add(open_btn)
+                                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                                .clicked()
+                                            {
                                                 action_launch = Some(app.clone());
                                             }
                                         });
@@ -1526,8 +1701,11 @@ impl MultiVerseApp {
                                         if ui
                                             .checkbox(
                                                 &mut auto_open,
-                                                RichText::new(l.t("Chạy khi mở app", "Auto-launch"))
-                                                    .size(11.5),
+                                                RichText::new(l.t(
+                                                    "Chạy khi mở app",
+                                                    "Auto-launch",
+                                                ))
+                                                .size(12.0),
                                             )
                                             .on_hover_text(l.t(
                                                 "Tự động chạy phần mềm khi mở Multi Verse RS",
@@ -1540,34 +1718,41 @@ impl MultiVerseApp {
 
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                             let has_lnk = app.desktop_shortcut_exists;
-                                            let (sc_ic_name, sc_ic_hex, sc_lbl, sc_bg, sc_border, sc_txt, sc_tip) =
-                                                if has_lnk {
-                                                    (
-                                                        "apply",
-                                                        if is_light { "#15803d" } else { "#86efac" },
-                                                        l.t("Trên Desktop", "On Desktop"),
-                                                        p.chip_ok_bg,
-                                                        p.chip_ok_border,
-                                                        p.chip_ok_text,
-                                                        l.t(
-                                                            "Đã có shortcut trên Desktop — bấm để gỡ khỏi Desktop",
-                                                            "Desktop shortcut exists — click to remove it",
-                                                        ),
-                                                    )
-                                                } else {
-                                                    (
-                                                        "shortcut",
-                                                        if is_light { "#1d4ed8" } else { "#60a5fa" },
-                                                        l.t("Ra Desktop", "To Desktop"),
-                                                        p.btn_accent_bg,
-                                                        p.btn_accent_border,
-                                                        p.btn_accent_text,
-                                                        l.t(
-                                                            "Tạo biểu tượng shortcut cho bản clone này ngoài Desktop",
-                                                            "Create a Desktop shortcut for this clone",
-                                                        ),
-                                                    )
-                                                };
+                                            let (
+                                                sc_ic_name,
+                                                sc_ic_hex,
+                                                sc_lbl,
+                                                sc_bg,
+                                                sc_border,
+                                                sc_txt,
+                                                sc_tip,
+                                            ) = if has_lnk {
+                                                (
+                                                    "apply",
+                                                    if is_light { "#15803d" } else { "#86efac" },
+                                                    l.t("Trên Desktop", "On Desktop"),
+                                                    p.chip_ok_bg,
+                                                    p.chip_ok_border,
+                                                    p.chip_ok_text,
+                                                    l.t(
+                                                        "Đã có shortcut trên Desktop — bấm để gỡ khỏi Desktop",
+                                                        "Desktop shortcut exists — click to remove it",
+                                                    ),
+                                                )
+                                            } else {
+                                                (
+                                                    "shortcut",
+                                                    if is_light { "#1d4ed8" } else { "#60a5fa" },
+                                                    l.t("Ra Desktop", "To Desktop"),
+                                                    p.btn_accent_bg,
+                                                    p.btn_accent_border,
+                                                    p.btn_accent_text,
+                                                    l.t(
+                                                        "Tạo biểu tượng shortcut cho bản clone này ngoài Desktop",
+                                                        "Create a Desktop shortcut for this clone",
+                                                    ),
+                                                )
+                                            };
 
                                             let sc_tex = self
                                                 .icons
@@ -1577,59 +1762,71 @@ impl MultiVerseApp {
                                                 sc_tex.as_ref(),
                                                 12.0,
                                                 RichText::new(sc_lbl)
-                                                    .size(11.0)
+                                                    .size(11.5)
                                                     .strong()
                                                     .color(sc_txt),
                                             )
                                             .fill(sc_bg)
                                             .stroke(Stroke::new(1.0_f32, sc_border))
                                             .corner_radius(CornerRadius::same(7))
-                                            .min_size(Vec2::new(96.0, 24.0));
-                                            if ui.add(sc_btn).on_hover_text(sc_tip).clicked() {
+                                            .min_size(Vec2::new(98.0, 25.0));
+                                            if ui
+                                                .add(sc_btn)
+                                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                                .on_hover_text(sc_tip)
+                                                .clicked()
+                                            {
                                                 action_toggle_shortcut = Some(app.clone());
                                             }
 
                                             let lock_mode =
                                                 AppLockMode::from_str_lossy(&app.lock_mode);
-                                            let (lk_ic_name, lk_ic_hex, lk_lbl, lk_bg, lk_border, lk_txt, lk_tip) =
-                                                match lock_mode {
-                                                    AppLockMode::None => (
-                                                        "unlock",
-                                                        if is_light { "#64748b" } else { "#94a3b8" },
-                                                        l.t("Khóa riêng", "App Lock"),
-                                                        p.btn_sec_bg,
-                                                        p.btn_sec_border,
-                                                        p.text_muted,
-                                                        l.t(
-                                                            "Thiết lập khóa PIN hoặc Windows Hello riêng khi mở shortcut",
-                                                            "Configure PIN or Windows Hello lock for this clone's shortcut",
-                                                        ),
+                                            let (
+                                                lk_ic_name,
+                                                lk_ic_hex,
+                                                lk_lbl,
+                                                lk_bg,
+                                                lk_border,
+                                                lk_txt,
+                                                lk_tip,
+                                            ) = match lock_mode {
+                                                AppLockMode::None => (
+                                                    "unlock",
+                                                    if is_light { "#475569" } else { "#94a3b8" },
+                                                    l.t("Khóa riêng", "App Lock"),
+                                                    p.btn_sec_bg,
+                                                    p.btn_sec_border,
+                                                    p.text_muted,
+                                                    l.t(
+                                                        "Thiết lập khóa PIN hoặc Windows Hello riêng khi mở shortcut",
+                                                        "Configure PIN or Windows Hello lock for this clone's shortcut",
                                                     ),
-                                                    AppLockMode::Pin => (
-                                                        "lock",
-                                                        if is_light { "#b45309" } else { "#fcd34d" },
-                                                        l.t("Khóa PIN", "PIN Lock"),
-                                                        p.chip_warn_bg,
-                                                        p.chip_warn_border,
-                                                        p.chip_warn_text,
-                                                        l.t(
-                                                            "Đang khóa bằng mã PIN khi mở shortcut — bấm để chỉnh sửa",
-                                                            "Locked with PIN on shortcut launch — click to configure",
-                                                        ),
+                                                ),
+                                                AppLockMode::Pin => (
+                                                    "lock",
+                                                    if is_light { "#b45309" } else { "#fcd34d" },
+                                                    l.t("Khóa PIN", "PIN Lock"),
+                                                    p.chip_warn_bg,
+                                                    p.chip_warn_border,
+                                                    p.chip_warn_text,
+                                                    l.t(
+                                                        "Đang khóa bằng mã PIN khi mở shortcut — bấm để chỉnh sửa",
+                                                        "Locked with PIN on shortcut launch — click to configure",
                                                     ),
-                                                    AppLockMode::WindowsHello => (
-                                                        "lock",
-                                                        if is_light { "#b45309" } else { "#fcd34d" },
-                                                        "Win Hello",
-                                                        p.chip_warn_bg,
-                                                        p.chip_warn_border,
-                                                        p.chip_warn_text,
-                                                        l.t(
-                                                            "Đang khóa bằng Windows Hello khi mở shortcut — bấm để chỉnh sửa",
-                                                            "Locked with Windows Hello on shortcut launch — click to configure",
-                                                        ),
+                                                ),
+                                                AppLockMode::WindowsHello => (
+                                                    "lock",
+                                                    if is_light { "#b45309" } else { "#fcd34d" },
+                                                    "Win Hello",
+                                                    p.chip_warn_bg,
+                                                    p.chip_warn_border,
+                                                    p.chip_warn_text,
+                                                    l.t(
+                                                        "Đang khóa bằng Windows Hello khi mở shortcut — bấm để chỉnh sửa",
+                                                        "Locked with Windows Hello on shortcut launch — click to configure",
                                                     ),
-                                                };
+                                                ),
+                                            };
 
                                             let lk_tex = self
                                                 .icons
@@ -1639,97 +1836,94 @@ impl MultiVerseApp {
                                                 lk_tex.as_ref(),
                                                 12.0,
                                                 RichText::new(lk_lbl)
-                                                    .size(11.0)
+                                                    .size(11.5)
                                                     .strong()
                                                     .color(lk_txt),
                                             )
                                             .fill(lk_bg)
                                             .stroke(Stroke::new(1.0_f32, lk_border))
                                             .corner_radius(CornerRadius::same(7))
-                                            .min_size(Vec2::new(84.0, 24.0));
-                                            if ui.add(lk_btn).on_hover_text(lk_tip).clicked() {
+                                            .min_size(Vec2::new(86.0, 25.0));
+                                            if ui
+                                                .add(lk_btn)
+                                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                                .on_hover_text(lk_tip)
+                                                .clicked()
+                                            {
                                                 action_open_lock_cfg =
                                                     Some((aid.clone(), app.record.name.clone()));
                                             }
                                         });
                                     });
 
+                                    // Subtle hairline divider between metadata and actions
                                     ui.add_space(6.0);
+                                    let div_y = ui.cursor().top();
+                                    ui.painter().hline(
+                                        ui.min_rect().left()..=(ui.min_rect().left() + inner_w),
+                                        div_y,
+                                        Stroke::new(1.0_f32, p.app_card_border),
+                                    );
+                                    ui.add_space(7.0);
 
-                                    // Row 3: Rename | Bind .exe | Remove | Change Icon
+                                    // Row 3: Rename | Bind .exe | Change Icon | Remove (destructive last)
                                     ui.horizontal(|ui| {
-                                        let btn_w = ((card_inner_w - 24.0) / 4.0).max(58.0);
+                                        let gap = 6.0;
+                                        ui.spacing_mut().item_spacing.x = gap;
+                                        ui.spacing_mut().button_padding = Vec2::new(4.0, 4.0);
+                                        let btn_w =
+                                            ((inner_w - gap * 3.0) / 4.0).floor().max(60.0);
                                         let sec_hex = if is_light { "#1e293b" } else { "#e2e8f0" };
                                         let acc_hex = if is_light { "#1d4ed8" } else { "#60a5fa" };
                                         let dan_hex = if is_light { "#dc2626" } else { "#f87171" };
 
-                                        let ren_tex =
-                                            self.icons.svg_icon(ctx, "rename", sec_hex, 13).cloned();
+                                        let ren_tex = self
+                                            .icons
+                                            .svg_icon(ctx, "rename", sec_hex, 13)
+                                            .cloned();
                                         if ui
                                             .add(
                                                 make_icon_btn(
                                                     ren_tex.as_ref(),
                                                     13.0,
                                                     RichText::new(l.t("Đổi tên", "Rename"))
-                                                        .size(11.0)
+                                                        .size(11.5)
                                                         .color(p.btn_sec_text),
                                                 )
                                                 .fill(p.btn_sec_bg)
                                                 .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
                                                 .corner_radius(CornerRadius::same(8))
-                                                .min_size(Vec2::new(btn_w, 29.0)),
+                                                .min_size(Vec2::new(btn_w, 28.0)),
                                             )
+                                            .on_hover_cursor(egui::CursorIcon::PointingHand)
                                             .clicked()
                                         {
                                             action_rename =
                                                 Some((aid.clone(), app.record.name.clone()));
                                         }
 
-                                        let bind_tex =
-                                            self.icons.svg_icon(ctx, "bind", acc_hex, 13).cloned();
+                                        let bind_tex = self
+                                            .icons
+                                            .svg_icon(ctx, "bind", acc_hex, 13)
+                                            .cloned();
                                         if ui
                                             .add(
                                                 make_icon_btn(
                                                     bind_tex.as_ref(),
                                                     13.0,
                                                     RichText::new(l.t("Gắn .exe", "Bind .exe"))
-                                                        .size(11.0)
+                                                        .size(11.5)
                                                         .color(p.btn_accent_text),
                                                 )
                                                 .fill(p.btn_accent_bg)
                                                 .stroke(Stroke::new(1.0_f32, p.btn_accent_border))
                                                 .corner_radius(CornerRadius::same(8))
-                                                .min_size(Vec2::new(btn_w, 29.0)),
+                                                .min_size(Vec2::new(btn_w, 28.0)),
                                             )
+                                            .on_hover_cursor(egui::CursorIcon::PointingHand)
                                             .clicked()
                                         {
                                             action_bind = Some(app.clone());
-                                        }
-
-                                        let del_tex =
-                                            self.icons.svg_icon(ctx, "remove", dan_hex, 13).cloned();
-                                        if ui
-                                            .add(
-                                                make_icon_btn(
-                                                    del_tex.as_ref(),
-                                                    13.0,
-                                                    RichText::new(l.t("Gỡ", "Remove"))
-                                                        .size(11.0)
-                                                        .color(p.btn_danger_text),
-                                                )
-                                                .fill(p.btn_danger_bg)
-                                                .stroke(Stroke::new(1.0_f32, p.btn_danger_border))
-                                                .corner_radius(CornerRadius::same(8))
-                                                .min_size(Vec2::new(btn_w, 29.0)),
-                                            )
-                                            .on_hover_text(l.t(
-                                                "Gỡ phần mềm khỏi danh sách",
-                                                "Remove this clone from the list",
-                                            ))
-                                            .clicked()
-                                        {
-                                            action_remove =
-                                                Some((aid.clone(), app.record.name.clone()));
                                         }
 
                                         let ic_tex =
@@ -1740,14 +1934,15 @@ impl MultiVerseApp {
                                                     ic_tex.as_ref(),
                                                     13.0,
                                                     RichText::new(l.t("Đổi icon", "Icon"))
-                                                        .size(11.0)
+                                                        .size(11.5)
                                                         .color(p.btn_sec_text),
                                                 )
                                                 .fill(p.btn_sec_bg)
                                                 .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
                                                 .corner_radius(CornerRadius::same(8))
-                                                .min_size(Vec2::new(btn_w, 29.0)),
+                                                .min_size(Vec2::new(btn_w, 28.0)),
                                             )
+                                            .on_hover_cursor(egui::CursorIcon::PointingHand)
                                             .on_hover_text(l.t(
                                                 "Chọn ảnh làm biểu tượng (tự đồng bộ sang shortcut Desktop; nếu .ico sẽ nhúng luôn vào .exe)",
                                                 "Pick custom icon (auto-syncs Desktop shortcut; embeds .ico directly into .exe)",
@@ -1756,12 +1951,44 @@ impl MultiVerseApp {
                                         {
                                             action_pick_icon = Some(app.clone());
                                         }
+
+                                        let del_tex = self
+                                            .icons
+                                            .svg_icon(ctx, "remove", dan_hex, 13)
+                                            .cloned();
+                                        if ui
+                                            .add(
+                                                make_icon_btn(
+                                                    del_tex.as_ref(),
+                                                    13.0,
+                                                    RichText::new(l.t("Gỡ", "Remove"))
+                                                        .size(11.5)
+                                                        .color(p.btn_danger_text),
+                                                )
+                                                .fill(p.btn_danger_bg)
+                                                .stroke(Stroke::new(1.0_f32, p.btn_danger_border))
+                                                .corner_radius(CornerRadius::same(8))
+                                                .min_size(Vec2::new(btn_w, 28.0)),
+                                            )
+                                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                            .on_hover_text(l.t(
+                                                "Gỡ phần mềm khỏi danh sách",
+                                                "Remove this clone from the list",
+                                            ))
+                                            .clicked()
+                                                {
+                                                    action_remove =
+                                                        Some((aid.clone(), app.record.name.clone()));
+                                                }
+                                            });
                                     });
-                                });
+                            });
+
+                            if (idx + 1) % cols == 0 {
+                                ui.end_row();
+                            }
                         }
                     });
-                    ui.add_space(8.0);
-                }
             });
 
         // Deferred card actions
@@ -1897,398 +2124,478 @@ impl MultiVerseApp {
         let l = self.lang;
         let is_light = self.theme == ThemeMode::Light;
         let st = self.controller.get_initial_state();
-        Frame::new()
-            .fill(p.card_bg)
-            .stroke(Stroke::new(1.0_f32, p.card_border))
-            .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(18))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(
-                    RichText::new(l.t("Bảo mật & Dữ liệu hệ thống", "Security & Vault Data"))
-                        .size(15.5)
-                        .strong()
-                        .color(p.text_primary),
-                );
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new(format!(
-                        "{}: {}",
-                        l.t("Thư mục dữ liệu", "Runtime directory"),
-                        st.runtime_dir.display()
-                    ))
-                    .size(12.0)
-                    .color(p.text_muted),
-                );
-                ui.add_space(6.0);
+        let card_inner_w = (ui.available_width() - 38.0).max(260.0);
 
-                let hello_col = if self.hello_status.available {
-                    p.chip_ok_text
-                } else {
-                    p.chip_warn_text
-                };
-                ui.label(
-                    RichText::new(format!(
-                        "Windows Hello: {} ({})",
-                        self.hello_status.reason, self.hello_status.status
-                    ))
-                    .size(12.0)
-                    .color(hello_col),
-                );
+        ScrollArea::vertical()
+            .id_salt("security_tab_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                Frame::new()
+                    .fill(p.card_bg)
+                    .stroke(Stroke::new(1.0_f32, p.card_border))
+                    .corner_radius(CornerRadius::same(14))
+                    .inner_margin(Margin::same(18))
+                    .show(ui, |ui| {
+                        ui.set_width(card_inner_w);
+                        ui.label(
+                            RichText::new(l.t(
+                                "Bảo mật & Dữ liệu hệ thống",
+                                "Security & Vault Data",
+                            ))
+                            .size(15.5)
+                            .strong()
+                            .color(p.text_primary),
+                        );
+                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(format!(
+                                "{}: {}",
+                                l.t("Thư mục dữ liệu", "Runtime directory"),
+                                st.runtime_dir.display()
+                            ))
+                            .size(12.0)
+                            .color(p.text_muted),
+                        );
+                        ui.add_space(6.0);
+
+                        let hello_col = if self.hello_status.available {
+                            p.chip_ok_text
+                        } else {
+                            p.chip_warn_text
+                        };
+                        ui.label(
+                            RichText::new(format!(
+                                "Windows Hello: {} ({})",
+                                self.hello_status.reason, self.hello_status.status
+                            ))
+                            .size(12.0)
+                            .color(hello_col),
+                        );
+
+                        ui.add_space(14.0);
+                        ui.horizontal(|ui| {
+                            let pin_hex = if is_light { "#1d4ed8" } else { "#93c5fd" };
+                            let pin_tex = self.icons.svg_icon(ctx, "pin", pin_hex, 14).cloned();
+                            if ui
+                                .add(
+                                    make_icon_btn(
+                                        pin_tex.as_ref(),
+                                        14.0,
+                                        RichText::new(l.t("Đổi mã PIN", "Change PIN"))
+                                            .size(12.5)
+                                            .color(p.text_primary),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                    .corner_radius(CornerRadius::same(9))
+                                    .min_size(Vec2::new(128.0, 34.0)),
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                self.change_pin = ChangePinState {
+                                    open: true,
+                                    ..Default::default()
+                                };
+                            }
+
+                            let lock_tex =
+                                self.icons.svg_icon(ctx, "lock", "#ffffff", 14).cloned();
+                            if ui
+                                .add(
+                                    make_icon_btn(
+                                        lock_tex.as_ref(),
+                                        14.0,
+                                        RichText::new(l.t("Khóa ngay", "Lock Now"))
+                                            .size(12.5)
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(Color32::from_rgb(217, 119, 6))
+                                    .stroke(Stroke::new(1.0_f32, Color32::from_rgb(245, 158, 11)))
+                                    .corner_radius(CornerRadius::same(9))
+                                    .min_size(Vec2::new(120.0, 34.0)),
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                self.controller.lock_vault(true);
+                                self.lock_focus_done = false;
+                            }
+                        });
+                    });
 
                 ui.add_space(12.0);
-                ui.horizontal(|ui| {
-                    let pin_hex = if is_light { "#1d4ed8" } else { "#93c5fd" };
-                    let pin_tex = self.icons.svg_icon(ctx, "pin", pin_hex, 14).cloned();
-                    if ui
-                        .add(
-                            make_icon_btn(
-                                pin_tex.as_ref(),
-                                14.0,
-                                RichText::new(l.t("Đổi mã PIN", "Change PIN"))
-                                    .size(12.5)
-                                    .color(p.text_primary),
-                            )
-                            .fill(p.btn_sec_bg)
-                            .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
-                            .corner_radius(CornerRadius::same(10))
-                            .min_size(Vec2::new(124.0, 34.0)),
-                        )
-                        .clicked()
-                    {
-                        self.change_pin = ChangePinState {
-                            open: true,
-                            ..Default::default()
-                        };
-                    }
 
-                    let lock_tex = self.icons.svg_icon(ctx, "lock", "#ffffff", 14).cloned();
-                    if ui
-                        .add(
-                            make_icon_btn(
-                                lock_tex.as_ref(),
-                                14.0,
-                                RichText::new(l.t("Khóa ngay", "Lock Now"))
-                                    .size(12.5)
-                                    .strong()
-                                    .color(Color32::WHITE),
-                            )
-                            .fill(Color32::from_rgb(217, 119, 6))
-                            .stroke(Stroke::new(1.0_f32, Color32::from_rgb(245, 158, 11)))
-                            .corner_radius(CornerRadius::same(10))
-                            .min_size(Vec2::new(116.0, 34.0)),
-                        )
-                        .clicked()
-                    {
-                        self.controller.lock_vault(true);
-                        self.lock_focus_done = false;
-                    }
-                });
-            });
-
-        ui.add_space(12.0);
-
-        Frame::new()
-            .fill(p.card_bg)
-            .stroke(Stroke::new(1.0_f32, p.card_border))
-            .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(18))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(
-                    RichText::new(l.t("Sao lưu dữ liệu Vault", "Vault Data Backup"))
-                        .size(15.5)
-                        .strong()
-                        .color(p.text_primary),
-                );
-                ui.add_space(6.0);
-                ui.checkbox(
-                    &mut self.backup_include_auth,
-                    l.t(
-                        "Bao gồm bản sao dữ liệu xác thực (auth_snapshot)",
-                        "Include authentication snapshot (auth_snapshot)",
-                    ),
-                );
-                ui.add_space(8.0);
-                if ui
-                    .add(
-                        Button::new(
-                            RichText::new(l.t(
-                                "Chọn thư mục & Sao lưu ngay",
-                                "Choose Folder & Backup Now",
-                            ))
-                            .size(12.5)
-                            .strong()
-                            .color(Color32::WHITE),
-                        )
-                        .fill(p.primary_bg)
-                        .stroke(Stroke::new(1.0_f32, p.primary_border))
-                        .corner_radius(CornerRadius::same(10))
-                        .min_size(Vec2::new(220.0, 34.0)),
-                    )
-                    .clicked()
-                {
-                    if let Some(dir) = rfd::FileDialog::new()
-                        .set_title(l.t("Chọn thư mục lưu bản sao lưu", "Select backup folder"))
-                        .pick_folder()
-                    {
-                        let dir_str = dir.to_string_lossy().to_string();
-                        match self.controller.run_backup(&dir_str, self.backup_include_auth) {
-                            Ok(res) => self.alert.show_info(
-                                l.t("Sao lưu thành công", "Backup Complete"),
-                                format!(
-                                    "{}:\n{}\nManifest: {}",
-                                    l.t("Đã sao lưu dữ liệu vào", "Backup saved to"),
-                                    res.backup_dir,
-                                    res.manifest
-                                ),
+                Frame::new()
+                    .fill(p.card_bg)
+                    .stroke(Stroke::new(1.0_f32, p.card_border))
+                    .corner_radius(CornerRadius::same(14))
+                    .inner_margin(Margin::same(18))
+                    .show(ui, |ui| {
+                        ui.set_width(card_inner_w);
+                        ui.label(
+                            RichText::new(l.t("Sao lưu dữ liệu Vault", "Vault Data Backup"))
+                                .size(15.5)
+                                .strong()
+                                .color(p.text_primary),
+                        );
+                        ui.add_space(8.0);
+                        ui.checkbox(
+                            &mut self.backup_include_auth,
+                            l.t(
+                                "Bao gồm bản sao dữ liệu xác thực (auth_snapshot)",
+                                "Include authentication snapshot (auth_snapshot)",
                             ),
-                            Err(e) => self.alert.show_error(l.t("Lỗi sao lưu", "Backup Error"), e),
+                        );
+                        ui.add_space(10.0);
+                        let mut trigger_backup = false;
+                        ui.horizontal(|ui| {
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t(
+                                            "Chọn thư mục & Sao lưu ngay",
+                                            "Choose Folder & Backup Now",
+                                        ))
+                                        .size(12.5)
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                    )
+                                    .fill(p.primary_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.primary_border))
+                                    .corner_radius(CornerRadius::same(9))
+                                    .min_size(Vec2::new(224.0, 34.0)),
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                trigger_backup = true;
+                            }
+                        });
+                        if trigger_backup {
+                            if let Some(dir) = rfd::FileDialog::new()
+                                .set_title(l.t(
+                                    "Chọn thư mục lưu bản sao lưu",
+                                    "Select backup folder",
+                                ))
+                                .pick_folder()
+                            {
+                                let dir_str = dir.to_string_lossy().to_string();
+                                match self
+                                    .controller
+                                    .run_backup(&dir_str, self.backup_include_auth)
+                                {
+                                    Ok(res) => self.alert.show_info(
+                                        l.t("Sao lưu thành công", "Backup Complete"),
+                                        format!(
+                                            "{}:\n{}\nManifest: {}",
+                                            l.t("Đã sao lưu dữ liệu vào", "Backup saved to"),
+                                            res.backup_dir,
+                                            res.manifest
+                                        ),
+                                    ),
+                                    Err(e) => {
+                                        self.alert.show_error(l.t("Lỗi sao lưu", "Backup Error"), e)
+                                    }
+                                }
+                            }
                         }
-                    }
-                }
+                    });
             });
     }
 
     fn render_settings_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, p: ThemePalette) {
         let l = self.lang;
-        Frame::new()
-            .fill(p.card_bg)
-            .stroke(Stroke::new(1.0_f32, p.card_border))
-            .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(18))
+        let card_inner_w = (ui.available_width() - 38.0).max(260.0);
+
+        ScrollArea::vertical()
+            .id_salt("settings_tab_scroll")
+            .auto_shrink([false, false])
             .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(
-                    RichText::new(l.t("Giao diện & Ngôn ngữ", "Appearance & Language"))
-                        .size(15.5)
-                        .strong()
-                        .color(p.text_primary),
-                );
-                ui.add_space(10.0);
+                Frame::new()
+                    .fill(p.card_bg)
+                    .stroke(Stroke::new(1.0_f32, p.card_border))
+                    .corner_radius(CornerRadius::same(14))
+                    .inner_margin(Margin::same(18))
+                    .show(ui, |ui| {
+                        ui.set_width(card_inner_w);
+                        ui.label(
+                            RichText::new(l.t("Giao diện & Ngôn ngữ", "Appearance & Language"))
+                                .size(15.5)
+                                .strong()
+                                .color(p.text_primary),
+                        );
+                        ui.add_space(12.0);
 
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(l.t("Ngôn ngữ / Language:", "Language / Ngôn ngữ:"))
-                            .size(13.0)
-                            .color(p.text_muted),
-                    );
-                    let mut chosen_lang = self.lang;
-                    ComboBox::from_id_salt("lang_combo")
-                        .width(190.0)
-                        .selected_text(chosen_lang.label())
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut chosen_lang, Lang::Vi, Lang::Vi.label());
-                            ui.selectable_value(&mut chosen_lang, Lang::En, Lang::En.label());
-                        });
-                    if chosen_lang != self.lang {
-                        self.set_lang(chosen_lang);
-                    }
-                });
-
-                ui.add_space(8.0);
-
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(l.t("Chế độ hiển thị:", "Theme:"))
-                            .size(13.0)
-                            .color(p.text_muted),
-                    );
-                    let mut chosen = self.theme;
-                    ComboBox::from_id_salt("theme_mode_combo")
-                        .width(190.0)
-                        .selected_text(chosen.label(l))
-                        .show_ui(ui, |ui| {
-                            for m in [ThemeMode::Light, ThemeMode::Dark, ThemeMode::Blur] {
-                                ui.selectable_value(&mut chosen, m, m.label(l));
+                        ui.horizontal(|ui| {
+                            ui.allocate_ui_with_layout(
+                                Vec2::new(155.0, 28.0),
+                                Layout::left_to_right(Align::Center),
+                                |ui| {
+                                    ui.set_min_width(155.0);
+                                    ui.label(
+                                        RichText::new(l.t(
+                                            "Ngôn ngữ / Language:",
+                                            "Language / Ngôn ngữ:",
+                                        ))
+                                        .size(12.5)
+                                        .color(p.text_muted),
+                                    );
+                                },
+                            );
+                            let mut chosen_lang = self.lang;
+                            ComboBox::from_id_salt("lang_combo")
+                                .width(200.0)
+                                .selected_text(chosen_lang.label())
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(
+                                        &mut chosen_lang,
+                                        Lang::Vi,
+                                        Lang::Vi.label(),
+                                    );
+                                    ui.selectable_value(
+                                        &mut chosen_lang,
+                                        Lang::En,
+                                        Lang::En.label(),
+                                    );
+                                });
+                            if chosen_lang != self.lang {
+                                self.set_lang(chosen_lang);
                             }
                         });
-                    if chosen != self.theme {
-                        self.theme = chosen;
-                        self.controller.save_theme(chosen.as_str());
-                        apply_egui_visuals(ctx, chosen);
-                    }
 
-                    if ui
-                        .add(
-                            Button::new(
-                                RichText::new(l.t("Chọn ảnh nền Blur...", "Pick Blur Wallpaper..."))
-                                    .size(12.0)
-                                    .color(p.text_primary),
-                            )
-                            .fill(p.btn_sec_bg)
-                            .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
-                            .corner_radius(CornerRadius::same(9))
-                            .min_size(Vec2::new(155.0, 30.0)),
-                        )
-                        .clicked()
-                    {
-                        if let Some(img_path) = rfd::FileDialog::new()
-                            .set_title(l.t("Chọn ảnh nền cho chế độ Blur", "Select Blur background image"))
-                            .add_filter(l.t("Hình ảnh", "Images"), &["png", "jpg", "jpeg", "webp"])
-                            .pick_file()
-                        {
-                            let cfg = self.controller.runtime_dir.join("ui_blur_bg.txt");
-                            let _ = fs::write(cfg, img_path.to_string_lossy().as_bytes());
-                            self.icons.invalidate_blur_bg();
-                            self.set_toast(l.t("Đã cập nhật ảnh nền Blur.", "Blur wallpaper updated."));
-                        }
-                    }
-                });
+                        ui.add_space(8.0);
 
-                ui.add_space(6.0);
-                ui.label(
-                    RichText::new(l.t(
-                        "Ảnh nền Blur: đặt tại assets/bg/blur_bg.jpg hoặc chọn ảnh tùy chỉnh.",
-                        "Blur wallpaper: place at assets/bg/blur_bg.jpg or choose a custom image.",
-                    ))
-                    .size(11.5)
-                    .color(p.text_muted),
-                );
-            });
+                        ui.horizontal(|ui| {
+                            ui.allocate_ui_with_layout(
+                                Vec2::new(155.0, 28.0),
+                                Layout::left_to_right(Align::Center),
+                                |ui| {
+                                    ui.set_min_width(155.0);
+                                    ui.label(
+                                        RichText::new(l.t("Chế độ hiển thị:", "Theme:"))
+                                            .size(12.5)
+                                            .color(p.text_muted),
+                                    );
+                                },
+                            );
+                            let mut chosen = self.theme;
+                            ComboBox::from_id_salt("theme_mode_combo")
+                                .width(200.0)
+                                .selected_text(chosen.label(l))
+                                .show_ui(ui, |ui| {
+                                    for m in [ThemeMode::Light, ThemeMode::Dark, ThemeMode::Blur] {
+                                        ui.selectable_value(&mut chosen, m, m.label(l));
+                                    }
+                                });
+                            if chosen != self.theme {
+                                self.theme = chosen;
+                                self.controller.save_theme(chosen.as_str());
+                                apply_egui_visuals(ctx, chosen);
+                            }
 
-        ui.add_space(12.0);
-
-        Frame::new()
-            .fill(p.card_bg)
-            .stroke(Stroke::new(1.0_f32, p.card_border))
-            .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(18))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(
-                    RichText::new(l.t("Khởi động cùng Windows", "Windows Startup"))
-                        .size(15.5)
-                        .strong()
-                        .color(p.text_primary),
-                );
-                ui.add_space(8.0);
-                let mut enabled = self.win_startup_enabled;
-                if ui
-                    .checkbox(
-                        &mut enabled,
-                        l.t("Khởi động cùng Windows", "Start with Windows"),
-                    )
-                    .on_hover_text(l.t(
-                        "Tự động mở Multi Verse RS khi đăng nhập vào Windows",
-                        "Launch Multi Verse RS automatically when signing in to Windows",
-                    ))
-                    .changed()
-                {
-                    match self.controller.set_windows_startup_enabled(enabled, l) {
-                        Ok(msg) => {
-                            self.win_startup_enabled = enabled;
-                            self.win_startup_status = msg;
-                        }
-                        Err(e) => {
-                            self.alert
-                                .show_error(l.t("Khởi động cùng Windows", "Windows Startup"), e);
-                        }
-                    }
-                }
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new(&self.win_startup_status)
-                        .size(11.0)
-                        .color(p.text_muted),
-                );
-            });
-
-        ui.add_space(12.0);
-
-        Frame::new()
-            .fill(p.card_bg)
-            .stroke(Stroke::new(1.0_f32, p.card_border))
-            .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(18))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(
-                    RichText::new(l.t("Cập nhật phần mềm", "Software Updates"))
-                        .size(15.5)
-                        .strong()
-                        .color(p.text_primary),
-                );
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new(format!(
-                        "{}: {} v{}",
-                        l.t("Phiên bản hiện tại", "Current version"),
-                        APP_NAME,
-                        APP_VERSION
-                    ))
-                    .size(12.0)
-                    .color(p.text_muted),
-                );
-                if !self.update_status_msg.is_empty() {
-                    ui.add_space(4.0);
-                    ui.label(
-                        RichText::new(&self.update_status_msg)
-                            .size(12.0)
-                            .color(if self.update_available.is_some() {
-                                p.chip_ok_text
-                            } else {
-                                p.text_muted
-                            }),
-                    );
-                }
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    let chk_lbl = if self.update_checking {
-                        l.t("Đang kiểm tra...", "Checking...")
-                    } else {
-                        l.t("Kiểm tra cập nhật", "Check for Updates")
-                    };
-                    if ui
-                        .add_enabled(
-                            !self.update_checking && !self.update_downloading,
-                            Button::new(RichText::new(chk_lbl).size(12.5).color(p.text_primary))
-                                .fill(p.btn_sec_bg)
-                                .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
-                                .corner_radius(CornerRadius::same(10))
-                                .min_size(Vec2::new(155.0, 32.0)),
-                        )
-                        .clicked()
-                    {
-                        self.start_update_check(true);
-                    }
-
-                    if let Some(info) = self.update_available.clone() {
-                        let upd_lbl = if self.update_downloading {
-                            l.t("Đang tải .msi...", "Downloading .msi...")
-                        } else {
-                            l.t("Cập nhật ngay", "Update Now")
-                        };
-                        if ui
-                            .add_enabled(
-                                !self.update_downloading,
-                                Button::new(
-                                    RichText::new(upd_lbl)
-                                        .size(12.5)
-                                        .strong()
-                                        .color(Color32::WHITE),
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t(
+                                            "Chọn ảnh nền Blur...",
+                                            "Pick Blur Wallpaper...",
+                                        ))
+                                        .size(12.0)
+                                        .color(p.text_primary),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                    .corner_radius(CornerRadius::same(9))
+                                    .min_size(Vec2::new(158.0, 30.0)),
                                 )
-                                .fill(p.success_bg)
-                                .stroke(Stroke::new(1.0_f32, p.success_border))
-                                .corner_radius(CornerRadius::same(10))
-                                .min_size(Vec2::new(135.0, 32.0)),
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                if let Some(img_path) = rfd::FileDialog::new()
+                                    .set_title(l.t(
+                                        "Chọn ảnh nền cho chế độ Blur",
+                                        "Select Blur background image",
+                                    ))
+                                    .add_filter(
+                                        l.t("Hình ảnh", "Images"),
+                                        &["png", "jpg", "jpeg", "webp"],
+                                    )
+                                    .pick_file()
+                                {
+                                    let cfg = self.controller.runtime_dir.join("ui_blur_bg.txt");
+                                    let _ = fs::write(cfg, img_path.to_string_lossy().as_bytes());
+                                    self.icons.invalidate_blur_bg();
+                                    self.set_toast(l.t(
+                                        "Đã cập nhật ảnh nền Blur.",
+                                        "Blur wallpaper updated.",
+                                    ));
+                                }
+                            }
+                        });
+
+                        ui.add_space(8.0);
+                        ui.label(
+                            RichText::new(l.t(
+                                "Ảnh nền Blur: đặt tại assets/bg/blur_bg.jpg hoặc chọn ảnh tùy chỉnh.",
+                                "Blur wallpaper: place at assets/bg/blur_bg.jpg or choose a custom image.",
+                            ))
+                            .size(11.5)
+                            .color(p.text_muted),
+                        );
+                    });
+
+                ui.add_space(12.0);
+
+                Frame::new()
+                    .fill(p.card_bg)
+                    .stroke(Stroke::new(1.0_f32, p.card_border))
+                    .corner_radius(CornerRadius::same(14))
+                    .inner_margin(Margin::same(18))
+                    .show(ui, |ui| {
+                        ui.set_width(card_inner_w);
+                        ui.label(
+                            RichText::new(l.t("Khởi động cùng Windows", "Windows Startup"))
+                                .size(15.5)
+                                .strong()
+                                .color(p.text_primary),
+                        );
+                        ui.add_space(8.0);
+                        let mut enabled = self.win_startup_enabled;
+                        if ui
+                            .checkbox(
+                                &mut enabled,
+                                l.t("Khởi động cùng Windows", "Start with Windows"),
                             )
-                            .clicked()
+                            .on_hover_text(l.t(
+                                "Tự động mở Multi Verse RS khi đăng nhập vào Windows",
+                                "Launch Multi Verse RS automatically when signing in to Windows",
+                            ))
+                            .changed()
                         {
-                            self.update_modal_open = true;
-                            let _ = info;
+                            match self.controller.set_windows_startup_enabled(enabled, l) {
+                                Ok(msg) => {
+                                    self.win_startup_enabled = enabled;
+                                    self.win_startup_status = msg;
+                                }
+                                Err(e) => {
+                                    self.alert.show_error(
+                                        l.t("Khởi động cùng Windows", "Windows Startup"),
+                                        e,
+                                    );
+                                }
+                            }
                         }
-                    }
-                });
+                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(&self.win_startup_status)
+                                .size(11.5)
+                                .color(p.text_muted),
+                        );
+                    });
+
+                ui.add_space(12.0);
+
+                Frame::new()
+                    .fill(p.card_bg)
+                    .stroke(Stroke::new(1.0_f32, p.card_border))
+                    .corner_radius(CornerRadius::same(14))
+                    .inner_margin(Margin::same(18))
+                    .show(ui, |ui| {
+                        ui.set_width(card_inner_w);
+                        ui.label(
+                            RichText::new(l.t("Cập nhật phần mềm", "Software Updates"))
+                                .size(15.5)
+                                .strong()
+                                .color(p.text_primary),
+                        );
+                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(format!(
+                                "{}: {} v{}",
+                                l.t("Phiên bản hiện tại", "Current version"),
+                                APP_NAME,
+                                APP_VERSION
+                            ))
+                            .size(12.0)
+                            .color(p.text_muted),
+                        );
+                        if !self.update_status_msg.is_empty() {
+                            ui.add_space(4.0);
+                            ui.label(
+                                RichText::new(&self.update_status_msg)
+                                    .size(12.0)
+                                    .color(if self.update_available.is_some() {
+                                        p.chip_ok_text
+                                    } else {
+                                        p.text_muted
+                                    }),
+                            );
+                        }
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            let chk_lbl = if self.update_checking {
+                                l.t("Đang kiểm tra...", "Checking...")
+                            } else {
+                                l.t("Kiểm tra cập nhật", "Check for Updates")
+                            };
+                            if ui
+                                .add_enabled(
+                                    !self.update_checking && !self.update_downloading,
+                                    Button::new(
+                                        RichText::new(chk_lbl).size(12.5).color(p.text_primary),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                    .corner_radius(CornerRadius::same(9))
+                                    .min_size(Vec2::new(158.0, 33.0)),
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                self.start_update_check(true);
+                            }
+
+                            if let Some(info) = self.update_available.clone() {
+                                let upd_lbl = if self.update_downloading {
+                                    l.t("Đang tải .msi...", "Downloading .msi...")
+                                } else {
+                                    l.t("Cập nhật ngay", "Update Now")
+                                };
+                                if ui
+                                    .add_enabled(
+                                        !self.update_downloading,
+                                        Button::new(
+                                            RichText::new(upd_lbl)
+                                                .size(12.5)
+                                                .strong()
+                                                .color(Color32::WHITE),
+                                        )
+                                        .fill(p.success_bg)
+                                        .stroke(Stroke::new(1.0_f32, p.success_border))
+                                        .corner_radius(CornerRadius::same(9))
+                                        .min_size(Vec2::new(138.0, 33.0)),
+                                    )
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                    .clicked()
+                                {
+                                    self.update_modal_open = true;
+                                    let _ = info;
+                                }
+                            }
+                        });
+                    });
             });
     }
 
     fn render_modals(&mut self, ctx: &egui::Context, p: ThemePalette) {
         let l = self.lang;
+        let esc_pressed = ctx.input(|i| i.key_pressed(egui::Key::Escape));
 
         // 1. Change PIN modal
         if self.change_pin.open {
-            let mut close = false;
+            let mut close = esc_pressed;
             let mut save = false;
             show_centered_modal(
                 ctx,
@@ -2305,7 +2612,7 @@ impl MultiVerseApp {
                     ui.add(
                         TextEdit::singleline(&mut self.change_pin.current_pin)
                             .password(true)
-                            .desired_width(ui.available_width())
+                            .desired_width((ui.available_width() - 22.0).max(160.0))
                             .margin(Margin::symmetric(10, 7))
                             .vertical_align(Align::Center),
                     );
@@ -2318,7 +2625,7 @@ impl MultiVerseApp {
                     ui.add(
                         TextEdit::singleline(&mut self.change_pin.new_pin)
                             .password(true)
-                            .desired_width(ui.available_width())
+                            .desired_width((ui.available_width() - 22.0).max(160.0))
                             .margin(Margin::symmetric(10, 7))
                             .vertical_align(Align::Center),
                     );
@@ -2331,7 +2638,7 @@ impl MultiVerseApp {
                     ui.add(
                         TextEdit::singleline(&mut self.change_pin.confirm_pin)
                             .password(true)
-                            .desired_width(ui.available_width())
+                            .desired_width((ui.available_width() - 22.0).max(160.0))
                             .margin(Margin::symmetric(10, 7))
                             .vertical_align(Align::Center),
                     );
@@ -2408,7 +2715,7 @@ impl MultiVerseApp {
 
         // 2. Forgot PIN modal
         if self.forgot_pin.open {
-            let mut close = false;
+            let mut close = esc_pressed;
             let mut reset = false;
             show_centered_modal(
                 ctx,
@@ -2434,7 +2741,7 @@ impl MultiVerseApp {
                     ui.add(
                         TextEdit::singleline(&mut self.forgot_pin.recovery_code)
                             .hint_text("XXXX-YYYY-ZZZZ")
-                            .desired_width(ui.available_width())
+                            .desired_width((ui.available_width() - 22.0).max(160.0))
                             .margin(Margin::symmetric(10, 7))
                             .vertical_align(Align::Center),
                     );
@@ -2447,7 +2754,7 @@ impl MultiVerseApp {
                     ui.add(
                         TextEdit::singleline(&mut self.forgot_pin.new_pin)
                             .password(true)
-                            .desired_width(ui.available_width())
+                            .desired_width((ui.available_width() - 22.0).max(160.0))
                             .margin(Margin::symmetric(10, 7))
                             .vertical_align(Align::Center),
                     );
@@ -2523,7 +2830,7 @@ impl MultiVerseApp {
 
         // 3. Rename App modal
         if self.rename_modal.open {
-            let mut close = false;
+            let mut close = esc_pressed;
             let mut save = false;
             show_centered_modal(
                 ctx,
@@ -2539,7 +2846,7 @@ impl MultiVerseApp {
                     );
                     let resp = ui.add(
                         TextEdit::singleline(&mut self.rename_modal.new_name)
-                            .desired_width(ui.available_width())
+                            .desired_width((ui.available_width() - 22.0).max(160.0))
                             .margin(Margin::symmetric(10, 7))
                             .vertical_align(Align::Center),
                     );
@@ -2610,7 +2917,7 @@ impl MultiVerseApp {
 
         // 4. Per-Clone Lock Configuration modal (PIN / Windows Hello)
         if self.clone_lock_modal.open {
-            let mut close = false;
+            let mut close = esc_pressed;
             let mut save = false;
             let title = format!(
                 "{} — {}",
@@ -2720,7 +3027,7 @@ impl MultiVerseApp {
                             TextEdit::singleline(&mut self.clone_lock_modal.custom_pin)
                                 .password(true)
                                 .hint_text(hint)
-                                .desired_width(ui.available_width())
+                                .desired_width((ui.available_width() - 22.0).max(160.0))
                                 .margin(Margin::symmetric(10, 7))
                                 .vertical_align(Align::Center),
                         );
@@ -2732,7 +3039,7 @@ impl MultiVerseApp {
                                     "Nhập lại mã PIN riêng để xác nhận",
                                     "Confirm custom PIN",
                                 ))
-                                .desired_width(ui.available_width())
+                                .desired_width((ui.available_width() - 22.0).max(160.0))
                                 .margin(Margin::symmetric(10, 7))
                                 .vertical_align(Align::Center),
                         );
@@ -2839,7 +3146,7 @@ impl MultiVerseApp {
 
         // 5. In-app unlock modal
         if self.in_app_unlock.open {
-            let mut close = false;
+            let mut close = esc_pressed;
             let mut verify = false;
             let mut retry_hello = false;
             let title = format!("{} {}", l.t("Mở khóa", "Unlock"), self.in_app_unlock.app_name);
@@ -2952,7 +3259,7 @@ impl MultiVerseApp {
 
         // 6. Confirm remove app modal
         if self.remove_confirm.open {
-            let mut close = false;
+            let mut close = esc_pressed;
             let mut confirm = false;
             show_centered_modal(
                 ctx,
@@ -3039,7 +3346,7 @@ impl MultiVerseApp {
         // 7. Auto-Update confirmation modal
         if self.update_modal_open {
             if let Some(info) = self.update_available.clone() {
-                let mut close = false;
+                let mut close = esc_pressed && !self.update_downloading;
                 let mut start_dl = false;
                 let title = format!("{} {}", l.t("Cập nhật mới", "New Update"), info.tag);
                 show_centered_modal(ctx, "modal_auto_update", &title, 440.0, p, |ui| {
@@ -3147,7 +3454,7 @@ impl MultiVerseApp {
 
         // 8. Generic Info / Error Alert modal
         if self.alert.open {
-            let mut close = false;
+            let mut close = esc_pressed;
             let title = self.alert.title.clone();
             show_centered_modal(ctx, "modal_alert", &title, 400.0, p, |ui| {
                 ui.label(
@@ -3225,8 +3532,8 @@ impl eframe::App for MultiVerseApp {
             egui::CentralPanel::default()
                 .frame(Frame::new().fill(Color32::TRANSPARENT).inner_margin(Margin {
                     left: 8,
-                    right: 12,
-                    top: 6,
+                    right: 14,
+                    top: 8,
                     bottom: 12,
                 }))
                 .show(ctx, |ui| match self.active_tab {

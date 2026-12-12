@@ -92,7 +92,7 @@ impl ThemePalette {
                 input_bg: Color32::from_rgb(248, 250, 252),
                 input_border: Color32::from_rgb(203, 213, 225),
                 text_primary: Color32::from_rgb(15, 23, 42),
-                text_muted: Color32::from_rgb(100, 116, 139),
+                text_muted: Color32::from_rgb(71, 85, 105),
                 primary_bg: Color32::from_rgb(37, 99, 235),
                 primary_border: Color32::from_rgb(29, 78, 216),
                 success_bg: Color32::from_rgb(22, 163, 74),
@@ -129,15 +129,15 @@ impl ThemePalette {
                 icon_box_bg: Color32::from_rgb(24, 38, 61),
                 icon_box_border: Color32::from_rgb(37, 56, 88),
                 input_bg: Color32::from_rgb(11, 19, 36),
-                input_border: Color32::from_rgb(38, 53, 77),
+                input_border: Color32::from_rgb(56, 78, 112),
                 text_primary: Color32::from_rgb(248, 250, 252),
-                text_muted: Color32::from_rgb(148, 163, 184),
+                text_muted: Color32::from_rgb(156, 173, 196),
                 primary_bg: Color32::from_rgb(37, 99, 235),
                 primary_border: Color32::from_rgb(59, 130, 246),
                 success_bg: Color32::from_rgb(22, 163, 74),
                 success_border: Color32::from_rgb(34, 197, 94),
                 btn_sec_bg: Color32::from_rgb(24, 38, 61),
-                btn_sec_border: Color32::from_rgb(42, 63, 99),
+                btn_sec_border: Color32::from_rgb(56, 80, 118),
                 btn_sec_text: Color32::from_rgb(226, 232, 240),
                 btn_accent_bg: Color32::from_rgba_unmultiplied(37, 99, 235, 45),
                 btn_accent_border: Color32::from_rgba_unmultiplied(59, 130, 246, 95),
@@ -221,13 +221,15 @@ pub fn apply_egui_visuals(ctx: &egui::Context, mode: ThemeMode) {
     visuals.widgets.noninteractive.bg_fill = p.card_bg;
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.text_primary);
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p.card_border);
-    visuals.widgets.noninteractive.corner_radius = CornerRadius::same(10);
+    visuals.widgets.noninteractive.corner_radius = CornerRadius::same(8);
 
-    visuals.widgets.inactive.bg_fill = p.btn_sec_bg;
+    // Keep default widget corner radius crisp (5px) so checkboxes stay rounded squares
+    // instead of turning into low-contrast circles; buttons set their own 8-10px radius.
+    visuals.widgets.inactive.bg_fill = p.input_bg;
     visuals.widgets.inactive.weak_bg_fill = p.btn_sec_bg;
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.text_primary);
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.btn_sec_border);
-    visuals.widgets.inactive.corner_radius = CornerRadius::same(9);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.5_f32, p.text_primary);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.2_f32, p.input_border);
+    visuals.widgets.inactive.corner_radius = CornerRadius::same(5);
 
     visuals.widgets.hovered.bg_fill = if mode == ThemeMode::Light {
         Color32::from_rgb(226, 232, 240)
@@ -235,19 +237,24 @@ pub fn apply_egui_visuals(ctx: &egui::Context, mode: ThemeMode) {
         Color32::from_rgb(34, 52, 82)
     };
     visuals.widgets.hovered.weak_bg_fill = visuals.widgets.hovered.bg_fill;
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text_primary);
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, Color32::from_rgb(96, 165, 250));
-    visuals.widgets.hovered.corner_radius = CornerRadius::same(9);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, p.text_primary);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.4_f32, Color32::from_rgb(96, 165, 250));
+    visuals.widgets.hovered.corner_radius = CornerRadius::same(5);
 
     visuals.widgets.active.bg_fill = Color32::from_rgb(37, 99, 235);
     visuals.widgets.active.weak_bg_fill = Color32::from_rgb(37, 99, 235);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
-    visuals.widgets.active.corner_radius = CornerRadius::same(9);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.5_f32, Color32::WHITE);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.5_f32, Color32::from_rgb(147, 197, 253));
+    visuals.widgets.active.corner_radius = CornerRadius::same(5);
 
     let mut style = Style::default();
     style.visuals = visuals;
     style.spacing.item_spacing = egui::vec2(8.0, 8.0);
-    style.spacing.button_padding = egui::vec2(10.0, 5.0);
+    style.spacing.button_padding = egui::vec2(10.0, 6.0);
+    style.spacing.interact_size.y = 28.0;
+    style.spacing.icon_width = 16.0;
+    style.spacing.icon_width_inner = 10.0;
+    style.spacing.icon_spacing = 6.0;
     style.spacing.text_edit_width = 220.0;
     ctx.set_style(style);
 }
