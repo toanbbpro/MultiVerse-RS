@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Hướng dẫn sử dụng chi tiết Multi Verse RS — Video mô phỏng từng bước tạo clone, shortcut Desktop, khóa PIN/Windows Hello, sao lưu và CLI." />
+
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <title>Hướng dẫn sử dụng — Multi Verse RS</title>
+
+  <!-- Tailwind CSS & Font Awesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <style>
+    .bg-grid-pattern {
+      background-size: 36px 36px;
+      background-image:
+        linear-gradient(to right, rgba(226, 232, 240, 0.7) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 232, 240, 0.7) 1px, transparent 1px);
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 55%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 55%, transparent 100%);
+    }
+
+    @keyframes clickRipple {
+      0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+    }
+    .click-ripple {
+      animation: clickRipple 1.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    #demo-cursor {
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1), top 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #demo-img {
+      transition: opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased font-sans selection:bg-blue-600 selection:text-white">
+
+  <!-- Fixed Header -->
+  <header class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex justify-between items-center">
+      <a href="index.html" class="group text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
+        <img src="favicon.png" alt="Multi Verse RS" class="w-8 h-8 rounded-lg object-contain transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
+        <span class="text-blue-600">Multi Verse <span class="text-slate-900">RS</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600">
+        <a href="index.html#hero" class="hover:text-blue-600 transition">Trang chủ</a>
+        <a href="index.html#download" class="hover:text-blue-600 transition">Tải về</a>
+        <a href="index.html#screenshots" class="hover:text-blue-600 transition">Giao diện</a>
+        <a href="index.html#features" class="hover:text-blue-600 transition">Tính năng</a>
+        <a href="guide.html" class="text-blue-600 font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-book-open text-xs"></i> Hướng dẫn
+        </a>
+      </nav>
+
+      <div class="flex items-center space-x-3">
+        <a href="https://github.com/toanbbpro/MultiVerse-RS" target="_blank" title="GitHub" class="text-slate-500 hover:text-slate-900 transition p-1.5">
+          <i class="fa-brands fa-github text-xl"></i>
+        </a>
+        <a href="index.html#download" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition shadow-sm">
+          Tải bộ cài .msi
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Intro -->
+  <section class="relative overflow-hidden bg-white border-b border-slate-200/80">
+    <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
+    <div class="relative z-10 max-w-5xl mx-auto px-6 py-12 md:py-16 text-center">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-600 border border-blue-200 text-xs font-semibold uppercase tracking-wider">
+        <i class="fa-solid fa-graduation-cap"></i> Tài liệu hướng dẫn chi tiết
+      </span>
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 mt-3 tracking-tight">
+        Làm chủ Multi Verse RS trong 3 phút
+      </h1>
+      <p class="text-slate-600 text-sm sm:text-base mt-3 max-w-2xl mx-auto leading-relaxed">
+        Xem video mô phỏng trực quan ngay bên dưới hoặc theo dõi từng bước chi tiết để tạo bản clone, gắn shortcut Desktop, khóa PIN/Windows Hello và sao lưu an toàn.
+      </p>
+
+      <!-- Quick Jump Pills -->
+      <div class="mt-6 flex flex-wrap justify-center gap-2 text-xs">
+        <a href="#video-walkthrough" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">
+          <i class="fa-solid fa-play mr-1"></i> Video hướng dẫn
+        </a>
+        <a href="#step-1" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">1. Cài đặt &amp; PIN</a>
+        <a href="#step-2" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">2. Thêm Clone</a>
+        <a href="#step-3" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">3. Shortcut &amp; Icon</a>
+        <a href="#step-4" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">4. Khóa từng Clone</a>
+        <a href="#step-5" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">5. Startup &amp; Update</a>
+        <a href="#step-6" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">6. Sao lưu, CLI &amp; FAQ</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INTERACTIVE VIDEO WALKTHROUGH PLAYER ================= -->
+  <section id="video-walkthrough" class="max-w-5xl mx-auto px-6 pt-12 pb-6">
+    <div class="bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+      <!-- Top Player Header -->
+      <div class="px-4 sm:px-5 py-3 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-white font-semibold text-xs sm:text-sm">Video Mô Phỏng Thao Tác Thực Tế (Interactive Walkthrough)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-scene" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition" title="Cảnh trước">
+            <i class="fa-solid fa-backward-step"></i>
+          </button>
+          <button id="btn-play-pause" class="px-3.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <i id="play-icon" class="fa-solid fa-pause"></i> <span id="play-label">Tạm dừng</span>
+          </button>
+          <button id="btn-next-scene" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition" title="Cảnh tiếp">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stage -->
+      <div class="relative bg-slate-950 p-3 sm:p-5 flex justify-center">
+        <div class="relative w-full max-w-[820px] rounded-xl overflow-hidden border border-slate-800 shadow-lg">
+          <img id="demo-img" src="assets/shot-lock.png" alt="Demo Multi Verse RS" class="w-full h-auto block select-none" />
+
+          <!-- Animated Pointer & Click Ripple -->
+          <div id="demo-cursor" class="pointer-events-none absolute z-30" style="left: 50%; top: 68%;">
+            <span class="click-ripple absolute left-0 top-0 w-9 h-9 rounded-full border-2 border-blue-400 bg-blue-500/25"></span>
+            <i class="fa-solid fa-arrow-pointer text-white text-xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"></i>
+          </div>
+
+          <!-- Step Overlay Badge -->
+          <div class="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 z-20 bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span id="scene-step-tag" class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Bước 1 / 5</span>
+              <p id="scene-caption" class="text-white text-xs sm:text-sm font-medium mt-0.5">Thiết lập mã PIN bảo vệ Vault (tối thiểu 4 ký tự) hoặc mở khóa bằng Windows Hello.</p>
+            </div>
+            <span id="scene-duration" class="text-[11px] text-slate-400 font-mono whitespace-nowrap">00:00 / 00:25</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Chapters -->
+      <div class="px-4 sm:px-5 pb-4 pt-1 bg-slate-900/70 border-t border-slate-800/80">
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+          <div id="demo-progress" class="h-full bg-blue-500 transition-all duration-150" style="width: 20%;"></div>
+        </div>
+        <div id="scene-chapters" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DETAILED WRITTEN GUIDE ================= -->
+  <main class="max-w-5xl mx-auto px-6 py-8 space-y-10">
+
+    <!-- Step 1 -->
+    <article id="step-1" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+      <div class="grid md:grid-cols-12 gap-6 items-center">
+        <div class="md:col-span-7 space-y-3">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 1</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Cài đặt &amp; Khởi tạo mã PIN lần đầu</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Tải file <code class="px-1.5 py-0.5 bg-slate-100 rounded font-mono text-xs">MultiVerseRS_v..._x64.msi</code> từ <a href="index.html#download" class="text-blue-600 hover:underline font-medium">trang Tải về</a>, mở bộ cài và làm theo wizard (chấp nhận giấy phép <em>PolyForm Noncommercial 1.0.0</em> và chọn thư mục cài đặt).
+          </p>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+              <span>Ở lần mở đầu tiên, nhập mã PIN chính (tối thiểu 4 ký tự) và bấm <strong>Tạo PIN &amp; Mở</strong>.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i>
+              <span><strong>Quan trọng:</strong> Hãy lưu lại <strong>Mã dự phòng 12 ký tự</strong> hiện ra sau khi tạo PIN — đây là chìa khóa duy nhất để khôi phục nếu bạn quên PIN.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-fingerprint text-blue-500 mt-1"></i>
+              <span>Những lần mở sau, nếu máy có vân tay / khuôn mặt / PIN Windows, bạn có thể bấm <strong>Mở khóa bằng Windows Hello</strong> trực tiếp ở màn hình khóa.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="md:col-span-5">
+          <div class="p-1.5 bg-slate-900 rounded-xl border border-slate-800 shadow-lg">
+            <img src="assets/shot-lock.png" alt="Màn hình khóa Multi Verse RS" class="rounded-lg w-full h-auto" />
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Step 2 -->
+    <article id="step-2" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+      <div class="space-y-4">
+        <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 2</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Thêm ứng dụng &amp; Tạo môi trường Clone mới</h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Tại tab <strong>Phần mềm</strong>, bạn có 2 cách cực nhanh để thêm một bản clone mới:
+        </p>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-magnifying-glass text-blue-600"></i> Cách A: Chọn từ ứng dụng cài sẵn trên máy
+            </h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Gõ tên phần mềm (ví dụ <em>Zalo</em>, <em>Telegram</em>...) vào ô <strong>Lọc theo tên phần mềm hoặc nhà phát hành</strong>, bấm vào biểu tượng app để tự điền đường dẫn <code class="font-mono">.exe</code>, đặt tên riêng (VD: <em>Zalo Công Việc</em>) rồi bấm <strong>+ Thêm phần mềm</strong>.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-folder-open text-emerald-600"></i> Cách B: Chọn tệp .exe / .msi thủ công
+            </h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Bấm <strong>Chọn tệp .exe / .msi...</strong> (hoặc dán đường dẫn), nhập tên hiển thị, chọn chế độ phù hợp bên dưới và bấm <strong>+ Thêm phần mềm</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4 Modes Table -->
+        <div class="overflow-x-auto pt-2">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <th class="py-2.5 pr-4">Chế độ</th>
+                <th class="py-2.5 pr-4">Khi nào nên dùng</th>
+                <th class="py-2.5">Cơ chế hoạt động</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold text-blue-600 whitespace-nowrap">Tự nhận diện</td>
+                <td class="py-2.5 pr-4">Mặc định cho hầu hết trường hợp</td>
+                <td class="py-2.5">Tự chọn chế độ <em>Bộ cài</em> nếu file là <code class="font-mono">.msi</code> / chứa từ khóa <code class="font-mono">setup/install</code>, ngược lại gắn <code class="font-mono">.exe</code>.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold whitespace-nowrap">Chạy bộ cài vào Vault</td>
+                <td class="py-2.5 pr-4">Cài phần mềm mới hoàn toàn vào thư mục riêng</td>
+                <td class="py-2.5">Chạy file cài đặt với biến môi trường cô lập, lưu thư mục cài vào <code class="font-mono">apps\installed</code>.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold whitespace-nowrap">Chép bản Portable vào Vault</td>
+                <td class="py-2.5 pr-4">App dạng portable giải nén sẵn</td>
+                <td class="py-2.5">Sao chép toàn bộ thư mục app portable vào Vault và gắn hồ sơ dữ liệu riêng.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold whitespace-nowrap">Gắn .exe hồ sơ riêng</td>
+                <td class="py-2.5 pr-4">App đã cài sẵn trên Windows (Zalo, trình duyệt...)</td>
+                <td class="py-2.5">Không nhân bản file cài đặt nặng máy — chỉ tạo hồ sơ <code class="font-mono">AppData / UserProfile / Temp</code> riêng khi chạy <code class="font-mono">.exe</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+
+    <!-- Step 3 -->
+    <article id="step-3" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+      <div class="grid md:grid-cols-12 gap-6 items-center">
+        <div class="md:col-span-5">
+          <div class="p-1.5 bg-slate-900 rounded-xl border border-slate-800 shadow-lg">
+            <img src="assets/shot-apps.png" alt="Thẻ clone và nút tạo Shortcut Desktop" class="rounded-lg w-full h-auto" />
+          </div>
+        </div>
+        <div class="md:col-span-7 space-y-3">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 3</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Tạo Shortcut Desktop 1-Click &amp; Tùy biến Icon</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Mỗi thẻ clone ở danh sách <strong>Phần mềm riêng tư đã thêm</strong> có đầy đủ các thao tác nhanh:
+          </p>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-up-right-from-square text-blue-600 mt-1"></i>
+              <span><strong>Ra Desktop / Trên Desktop:</strong> Tạo hoặc gỡ shortcut <code class="font-mono">.lnk</code> ngoài Desktop (tự động nhận đúng cả đường dẫn <em>OneDrive Desktop</em>). Khi mở từ Desktop, app clone chạy thẳng mà không mở cửa sổ chính.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-image text-indigo-600 mt-1"></i>
+              <span><strong>Đổi icon:</strong> Chọn ảnh <code class="font-mono">.png, .jpg, .svg, .webp, .ico</code> để phân biệt từng tài khoản. App tự chuyển sang <code class="font-mono">.ico</code> đa kích thước và đồng bộ sang shortcut Desktop (nếu chọn file <code class="font-mono">.ico</code> sẽ nhúng trực tiếp vào <code class="font-mono">.exe</code>).</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-pen text-slate-600 mt-1"></i>
+              <span><strong>Đổi tên / Gắn .exe / Gỡ:</strong> Mọi thay đổi đều tự động đồng bộ tên &amp; icon của shortcut Desktop (hoặc dọn sạch khi bấm <strong>Gỡ</strong>).</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- Step 4 -->
+    <article id="step-4" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+      <div class="space-y-3">
+        <span class="inline-block px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">BƯỚC 4</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Thiết lập khóa PIN hoặc Windows Hello riêng cho từng Clone</h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Bấm vào chip <strong>Khóa riêng</strong> trên thẻ clone để chọn 1 trong 3 chế độ bảo vệ khi double-click shortcut ngoài Desktop:
+        </p>
+        <div class="grid sm:grid-cols-3 gap-4 pt-1">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-900 text-sm mb-1"><i class="fa-solid fa-lock-open text-slate-500 mr-1.5"></i> Không khóa</div>
+            <p class="text-xs text-slate-600">Bấm shortcut ngoài Desktop là mở thẳng app clone ngay lập tức.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+            <div class="font-bold text-amber-900 text-sm mb-1"><i class="fa-solid fa-key text-amber-600 mr-1.5"></i> Khóa mã PIN</div>
+            <p class="text-xs text-amber-900/80">Hiện popup nhập PIN gọn nhẹ (có thể dùng chung PIN Vault hoặc đặt mã PIN riêng cho clone đó).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200">
+            <div class="font-bold text-blue-900 text-sm mb-1"><i class="fa-solid fa-fingerprint text-blue-600 mr-1.5"></i> Windows Hello</div>
+            <p class="text-xs text-blue-900/80">Gọi hộp thoại vân tay / khuôn mặt / PIN Windows gốc; tự động chuyển về PIN dự phòng nếu thiết bị không hỗ trợ.</p>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 pt-1">
+          <i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Mẹo: Tick thêm ô <strong>Cũng yêu cầu xác thực khi bấm 'Mở' bên trong Multi Verse RS</strong> nếu bạn muốn bảo vệ cả khi mở từ app chính.
+        </p>
+      </div>
+    </article>
+
+    <!-- Step 5 -->
+    <article id="step-5" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+      <div class="grid md:grid-cols-12 gap-6 items-center">
+        <div class="md:col-span-7 space-y-3">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 5</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Giao diện, Khởi động ẩn &amp; Tự động cập nhật</h2>
+          <ul class="space-y-2.5 text-sm text-slate-600">
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-palette text-indigo-500 mt-1"></i>
+              <span><strong>3 giao diện &amp; Song ngữ:</strong> Đổi nhanh <strong>VI / EN</strong> ngay góc phải thanh tiêu đề. Chọn theme <em>Sáng</em>, <em>Tối</em> hoặc <em>Nền mờ (Blur)</em> kèm ảnh nền tùy chọn.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-eye-slash text-sky-600 mt-1"></i>
+              <span><strong>Khởi động cùng Windows &amp; Khởi động ẩn:</strong> Bật cả 2 ô trong tab <strong>Cài đặt</strong> để app tự chạy khi mở máy và thu nhỏ ngay xuống thanh Taskbar (<code class="font-mono">--minimized</code>), tránh làm phiền lúc mới bật máy.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-arrows-rotate text-emerald-600 mt-1"></i>
+              <span><strong>Tự động cập nhật (Auto-Update):</strong> Khi có phiên bản mới trên GitHub Releases, nút màu xanh <code class="font-mono">vX.Y.Z</code> sẽ hiện trên thanh tiêu đề. Bấm để tải <code class="font-mono">.msi</code>, cài đè và tự mở lại app mà không mất dữ liệu.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="md:col-span-5">
+          <div class="p-1.5 bg-slate-900 rounded-xl border border-slate-800 shadow-lg">
+            <img src="assets/shot-settings.png" alt="Tab Cài đặt Multi Verse RS" class="rounded-lg w-full h-auto" />
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Step 6: Backup, CLI, FAQ -->
+    <article id="step-6" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20 space-y-6">
+      <div>
+        <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 6</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">Sao lưu dữ liệu, CLI &amp; Câu hỏi thường gặp (FAQ)</h2>
+      </div>
+
+      <!-- CLI Table -->
+      <div>
+        <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-terminal text-blue-600"></i> Tham số dòng lệnh (CLI)
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <th class="py-2 pr-4">Lệnh</th>
+                <th class="py-2">Công dụng</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tr>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --launch-app "&lt;app_id&gt;"</td>
+                <td class="py-2">Mở thẳng một bản clone (có kiểm tra khóa PIN / Windows Hello nếu bật).</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --minimized</td>
+                <td class="py-2">Khởi chạy app ở trạng thái thu nhỏ xuống thanh tác vụ (Taskbar).</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --runtime-dir "&lt;dir&gt;"</td>
+                <td class="py-2">Chỉ định thư mục lưu dữ liệu tùy chỉnh thay cho mặc định <code class="font-mono">%LOCALAPPDATA%\SecureVault</code>.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --embed-icon "&lt;app.exe&gt;" "&lt;icon.ico&gt;"</td>
+                <td class="py-2">Nhúng trực tiếp tệp <code class="font-mono">.ico</code> vào tài nguyên PE của tệp <code class="font-mono">.exe</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="space-y-3 pt-2 border-t border-slate-100">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-circle-question text-blue-600"></i> Câu hỏi thường gặp (FAQ)
+        </h3>
+        <div class="grid sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <h4 class="font-bold text-slate-900">1. Bản clone có khác SID hay Hardware UUID không?</h4>
+            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+              <strong>Không đổi SID/Hardware UUID</strong> (vẫn chạy dưới user Windows thật). Tuy nhiên, mỗi clone có thư mục <code class="font-mono">AppData / LocalAppData / UserProfile</code> tách biệt nên hầu hết app chat/Electron/web-app sẽ tự sinh <em>device_id</em> và phiên đăng nhập riêng như máy mới.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <h4 class="font-bold text-slate-900">2. Dữ liệu clone được lưu ở đâu? Sao lưu thế nào?</h4>
+            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+              Toàn bộ nằm tại <code class="font-mono">%LOCALAPPDATA%\SecureVault</code>. Vào tab <strong>Bảo mật -> Chọn thư mục &amp; Sao lưu ngay</strong> để đóng gói kèm manifest SHA-256 trước khi cài lại Windows.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <h4 class="font-bold text-slate-900">3. Quên mã PIN chính thì làm sao?</h4>
+            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+              Ở màn hình khóa, bấm <strong>Quên mã PIN</strong> và nhập <strong>Mã dự phòng 12 ký tự</strong> đã lưu lúc khởi tạo để đặt lại PIN mới (mã dự phòng mới sẽ được tự xoay vòng ngay sau đó).
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <h4 class="font-bold text-slate-900">4. Vì sao cập nhật xong icon ghim trên Taskbar vẫn là icon cũ?</h4>
+            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+              Windows lưu cache icon của các phím tắt đã ghim (<em>Pin to Taskbar</em>). Bạn chỉ cần chuột phải bỏ ghim rồi ghim lại 1 lần là Windows sẽ nhận ngay icon chữ <strong>M</strong> mới.
+            </p>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Footer -->
+    <footer class="w-full py-6 mt-6 border-t border-slate-200/80 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-3">
+      <p>© 2026 Multi Verse RS. <em>Ý tưởng và beta bởi GymHome. Rust rewrite và maintained bởi <a href="https://github.com/toanbbpro" target="_blank" class="text-slate-700 font-medium hover:text-blue-600 hover:underline transition">ToànBB</a>.</em></p>
+      <div class="flex flex-wrap justify-center gap-4 sm:gap-5">
+        <a href="index.html" class="hover:text-slate-800 transition">Trang chủ</a>
+        <a href="https://github.com/toanbbpro/MultiVerse-RS/releases" target="_blank" class="hover:text-slate-800 transition">Bản phát hành</a>
+        <a href="https://github.com/toanbbpro/MultiVerse-RS/blob/main/LICENSE" target="_blank" class="hover:text-slate-800 transition">Giấy phép (PolyForm)</a>
+        <a href="https://github.com/toanbbpro/MultiVerse-RS/issues" target="_blank" class="hover:text-slate-800 transition">Báo lỗi / Góp ý</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const scenes = [
+        {
+          step: 'Bước 1 / 5',
+          title: 'Mở khóa Vault',
+          img: 'assets/shot-lock.png',
+          caption: 'Nhập mã PIN chính (hoặc dùng Windows Hello) để mở khóa Multi Verse RS.',
+          cursorX: '50%',
+          cursorY: '69%',
+          durationMs: 4500
+        },
+        {
+          step: 'Bước 2 / 5',
+          title: 'Thêm ứng dụng Clone',
+          img: 'assets/shot-apps.png',
+          caption: 'Chọn ứng dụng có sẵn trên máy hoặc tệp .exe/.msi, đặt tên và bấm "+ Thêm phần mềm".',
+          cursorX: '88%',
+          cursorY: '25%',
+          durationMs: 5000
+        },
+        {
+          step: 'Bước 3 / 5',
+          title: 'Shortcut Desktop & Khóa riêng',
+          img: 'assets/shot-apps.png',
+          caption: 'Bấm "Ra Desktop" tạo shortcut 1-click, hoặc "Khóa riêng" để cài PIN/Windows Hello cho clone.',
+          cursorX: '49%',
+          cursorY: '65%',
+          durationMs: 5500
+        },
+        {
+          step: 'Bước 4 / 5',
+          title: 'Bảo mật & Sao lưu',
+          img: 'assets/shot-security.png',
+          caption: 'Đổi mã PIN, kiểm tra trạng thái Windows Hello và sao lưu dữ liệu Vault an toàn.',
+          cursorX: '23%',
+          cursorY: '53%',
+          durationMs: 4500
+        },
+        {
+          step: 'Bước 5 / 5',
+          title: 'Khởi động ẩn & Auto-Update',
+          img: 'assets/shot-settings.png',
+          caption: 'Tùy chỉnh giao diện, bật "Khởi động ẩn cửa sổ chính" hoặc kiểm tra bản cập nhật .msi.',
+          cursorX: '25%',
+          cursorY: '52%',
+          durationMs: 5000
+        }
+      ];
+
+      const imgEl = document.getElementById('demo-img');
+      const cursorEl = document.getElementById('demo-cursor');
+      const stepTagEl = document.getElementById('scene-step-tag');
+      const captionEl = document.getElementById('scene-caption');
+      const durationEl = document.getElementById('scene-duration');
+      const progressEl = document.getElementById('demo-progress');
+      const chaptersEl = document.getElementById('scene-chapters');
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const playIcon = document.getElementById('play-icon');
+      const playLabel = document.getElementById('play-label');
+
+      let currentIdx = 0;
+      let isPlaying = true;
+      let sceneElapsed = 0;
+      const totalMs = scenes.reduce((acc, s) => acc + s.durationMs, 0);
+
+      function formatTime(ms) {
+        const sec = Math.floor(ms / 1000);
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      // Render chapter buttons
+      scenes.forEach((sc, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chapter-btn text-left px-2.5 py-1.5 rounded-lg border text-[11px] transition';
+        btn.innerHTML = `<div class="font-bold text-slate-300 truncate">${sc.step}</div><div class="text-slate-400 truncate">${sc.title}</div>`;
+        btn.addEventListener('click', () => {
+          goToScene(idx);
+        });
+        chaptersEl.appendChild(btn);
+      });
+
+      function updateChapterHighlight() {
+        const btns = chaptersEl.querySelectorAll('.chapter-btn');
+        btns.forEach((b, i) => {
+          if (i === currentIdx) {
+            b.className = 'chapter-btn text-left px-2.5 py-1.5 rounded-lg border border-blue-500/70 bg-blue-600/20 text-[11px] transition';
+          } else {
+            b.className = 'chapter-btn text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-[11px] transition';
+          }
+        });
+      }
+
+      function goToScene(idx) {
+        currentIdx = (idx + scenes.length) % scenes.length;
+        sceneElapsed = 0;
+        const sc = scenes[currentIdx];
+
+        if (imgEl.getAttribute('src') !== sc.img) {
+          imgEl.style.opacity = '0.25';
+          setTimeout(() => {
+            imgEl.src = sc.img;
+            imgEl.style.opacity = '1';
+          }, 140);
+        }
+        cursorEl.style.left = sc.cursorX;
+        cursorEl.style.top = sc.cursorY;
+        stepTagEl.textContent = sc.step;
+        captionEl.textContent = sc.caption;
+        updateChapterHighlight();
+        updateProgressUi();
+      }
+
+      function updateProgressUi() {
+        const pastMs = scenes.slice(0, currentIdx).reduce((acc, s) => acc + s.durationMs, 0) + sceneElapsed;
+        const pct = Math.min(100, (pastMs / totalMs) * 100);
+        progressEl.style.width = `${pct.toFixed(1)}%`;
+        durationEl.textContent = `${formatTime(pastMs)} / ${formatTime(totalMs)}`;
+      }
+
+      btnPlayPause.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        playIcon.className = isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+        playLabel.textContent = isPlaying ? 'Tạm dừng' : 'Phát tiếp';
+      });
+      document.getElementById('btn-prev-scene').addEventListener('click', () => goToScene(currentIdx - 1));
+      document.getElementById('btn-next-scene').addEventListener('click', () => goToScene(currentIdx + 1));
+
+      goToScene(0);
+      setInterval(() => {
+        if (!isPlaying) return;
+        sceneElapsed += 150;
+        if (sceneElapsed >= scenes[currentIdx].durationMs) {
+          goToScene(currentIdx + 1);
+        } else {
+          updateProgressUi();
+        }
+      }, 150);
+    });
+  </script>
+</body>
+</html>
