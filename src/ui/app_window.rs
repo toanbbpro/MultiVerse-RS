@@ -1411,16 +1411,12 @@ impl MultiVerseApp {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 let avail_w = ui.available_width();
-                let cols = if avail_w >= 760.0 { 2 } else { 1 };
-                let card_w = if cols == 2 {
-                    ((avail_w - 12.0) * 0.5).max(340.0)
-                } else {
-                    avail_w.max(320.0)
-                };
+                let cols = if avail_w >= 780.0 { 2 } else { 1 };
 
                 for row_apps in apps_snapshot.chunks(cols) {
-                    ui.horizontal(|ui| {
-                        for app in row_apps {
+                    ui.columns(cols, |columns| {
+                        for (col_idx, app) in row_apps.iter().enumerate() {
+                            let ui = &mut columns[col_idx];
                             let aid = &app.record.app_id;
                             let custom_ic =
                                 self.custom_icons.get(aid).cloned().unwrap_or_default();
@@ -1431,7 +1427,8 @@ impl MultiVerseApp {
                                 .corner_radius(CornerRadius::same(12))
                                 .inner_margin(Margin::same(12))
                                 .show(ui, |ui| {
-                                    ui.set_width(card_w - 26.0);
+                                    let card_inner_w = ui.available_width();
+                                    ui.set_width(card_inner_w);
 
                                     // Row 1: Icon + Name/Path + Green "Open" button
                                     ui.horizontal(|ui| {
@@ -1467,7 +1464,7 @@ impl MultiVerseApp {
 
                                         ui.add_space(4.0);
 
-                                        let info_w = (ui.available_width() - 88.0).max(120.0);
+                                        let info_w = (card_inner_w - 44.0 - 88.0).max(90.0);
                                         ui.allocate_ui_with_layout(
                                             Vec2::new(info_w, 40.0),
                                             Layout::top_down(Align::Min),
@@ -1475,7 +1472,7 @@ impl MultiVerseApp {
                                                 ui.label(
                                                     RichText::new(truncate_chars(
                                                         &app.record.name,
-                                                        28,
+                                                        26,
                                                     ))
                                                     .size(14.5)
                                                     .strong()
@@ -1492,7 +1489,7 @@ impl MultiVerseApp {
                                                     &app.record.exe_path
                                                 };
                                                 ui.label(
-                                                    RichText::new(elide_middle(raw_path, 42))
+                                                    RichText::new(elide_middle(raw_path, 38))
                                                         .size(10.5)
                                                         .color(p.text_muted),
                                                 )
@@ -1661,7 +1658,7 @@ impl MultiVerseApp {
 
                                     // Row 3: Rename | Bind .exe | Remove | Change Icon
                                     ui.horizontal(|ui| {
-                                        let btn_w = ((ui.available_width() - 18.0) / 4.0).max(68.0);
+                                        let btn_w = ((card_inner_w - 24.0) / 4.0).max(58.0);
                                         let sec_hex = if is_light { "#1e293b" } else { "#e2e8f0" };
                                         let acc_hex = if is_light { "#1d4ed8" } else { "#60a5fa" };
                                         let dan_hex = if is_light { "#dc2626" } else { "#f87171" };
