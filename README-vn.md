@@ -1,12 +1,12 @@
 <div align="center">
 
-# Multi Verse RS `v2.1.5`
+# Multi Verse RS `v2.1.6`
 
 **Chạy nhiều bản clone độc lập của bất kỳ ứng dụng Windows nào — viết lại hoàn toàn bằng Rust.**
 
 [English](README.md) · [Tiếng Việt](README-vn.md)
 
-[![Phiên bản](https://img.shields.io/badge/version-2.1.5-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
+[![Phiên bản](https://img.shields.io/badge/version-2.1.6-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Nền tảng](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
 [![Giấy phép](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-d97706.svg)](LICENSE)
@@ -67,8 +67,8 @@ cargo test
 ### Tự động xuất bộ cài `.msi` (GitHub Actions)
 Chỉ cần tạo và push tag dạng `v*`, workflow `.github/workflows/release-msi.yml` sẽ tự chạy test, build bản Release, đóng gói `MultiVerseRS_<tag>_x64.msi` bằng WiX v5 và đăng lên **GitHub Releases**:
 ```powershell
-git tag v2.1.5
-git push origin v2.1.5
+git tag v2.1.6
+git push origin v2.1.6
 ```
 
 ### Tham số dòng lệnh (CLI)

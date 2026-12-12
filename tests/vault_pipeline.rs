@@ -382,7 +382,7 @@ fn test_cli_parsing_and_sanitize_and_windows_hello_probe() {
 
     // Brand identity, version & i18n check
     assert_eq!(APP_NAME, "Multi Verse RS");
-    assert_eq!(APP_VERSION, "2.1.5");
+    assert_eq!(APP_VERSION, "2.1.6");
     assert_eq!(Lang::Vi.t("Mở", "Open"), "Mở");
     assert_eq!(Lang::En.t("Mở", "Open"), "Open");
     assert_eq!(Lang::Vi.toggled(), Lang::En);

@@ -627,6 +627,13 @@ impl MultiVerseApp {
                         .show(ui, |ui| {
                             ui.set_width(390.0);
                             ui.vertical_centered(|ui| {
+                                if let Some(brand) = self.icons.brand_icon(ctx) {
+                                    ui.add(
+                                        egui::Image::new(brand)
+                                            .fit_to_exact_size(Vec2::splat(52.0)),
+                                    );
+                                    ui.add_space(6.0);
+                                }
                                 ui.label(
                                     RichText::new(APP_NAME)
                                         .size(22.0)

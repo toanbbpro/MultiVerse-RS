@@ -1,12 +1,12 @@
 <div align="center">
 
-# Multi Verse RS `v2.1.5`
+# Multi Verse RS `v2.1.6`
 
 **Run multiple isolated clones of any Windows application — rebuilt in pure Rust.**
 
 [English](README.md) · [Tiếng Việt](README-vn.md)
 
-[![Version](https://img.shields.io/badge/version-2.1.5-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
+[![Version](https://img.shields.io/badge/version-2.1.6-2563eb.svg)](https://github.com/toanbbpro/MultiVerse-RS/releases)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4.svg)](#)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-d97706.svg)](LICENSE)
@@ -67,8 +67,8 @@ cargo test
 ### Automated `.msi` Release (GitHub Actions)
 Push any `v*` tag to trigger `.github/workflows/release-msi.yml`, which runs tests, builds the release binary, packages `MultiVerseRS_<tag>_x64.msi` with WiX v5, and publishes a GitHub Release:
 ```powershell
-git tag v2.1.5
-git push origin v2.1.5
+git tag v2.1.6
+git push origin v2.1.6
 ```
 
 ### CLI Arguments

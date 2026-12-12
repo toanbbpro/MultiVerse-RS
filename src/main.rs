@@ -41,6 +41,11 @@ fn main() -> ExitCode {
             }
         }
         CliAction::RunGui { runtime_dir } => {
+            #[cfg(windows)]
+            unsafe {
+                let app_id = windows::core::HSTRING::from("toanbbpro.MultiVerseRS");
+                let _ = windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(&app_id);
+            }
             let rt = runtime_dir.unwrap_or_else(SecureVaultController::default_runtime_dir);
             let bundle = SecureVaultController::default_bundle_dir();
             let controller = Arc::new(SecureVaultController::new(rt, bundle));

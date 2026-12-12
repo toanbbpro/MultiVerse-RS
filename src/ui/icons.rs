@@ -1,9 +1,15 @@
 use crate::ui::theme::generate_default_blur_bg;
-use crate::vault::exe_icon::{extract_exe_icon_rgba, load_image_as_rgba, render_colored_svg_file};
+use crate::vault::exe_icon::{
+    extract_exe_icon_rgba, load_image_as_rgba, load_image_bytes_as_rgba, render_colored_svg_file,
+};
 use egui::{ColorImage, Context, TextureHandle, TextureOptions};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+/// Embedded official Multi Verse RS brand icon PNG so the title bar, lock screen,
+/// and window/taskbar icon always render accurately even outside the install folder.
+pub const EMBEDDED_APP_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/app_icon.png");
 
 /// Caches UI SVG icons, extracted `.exe`/custom app icons, app brand logo, and Blur background texture.
 pub struct IconCache {
@@ -59,13 +65,14 @@ impl IconCache {
                 self.bundle_dir.join("assets").join("app_icon.png"),
                 self.bundle_dir.join("assets").join("app_icon.ico"),
             ];
-            for p in candidates {
-                if let Some((w, h, rgba)) = load_image_as_rgba(&p, 48) {
-                    let img = ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
-                    self.brand_icon =
-                        Some(ctx.load_texture("brand_logo", img, TextureOptions::LINEAR));
-                    break;
-                }
+            let rgba_opt = candidates
+                .iter()
+                .find_map(|p| load_image_as_rgba(p, 128))
+                .or_else(|| load_image_bytes_as_rgba(EMBEDDED_APP_ICON_PNG, 128));
+            if let Some((w, h, rgba)) = rgba_opt {
+                let img = ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
+                self.brand_icon =
+                    Some(ctx.load_texture("brand_logo", img, TextureOptions::LINEAR));
             }
         }
         self.brand_icon.as_ref()

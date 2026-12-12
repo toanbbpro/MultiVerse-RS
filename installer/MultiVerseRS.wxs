@@ -32,7 +32,9 @@
           Description="Multi Verse RS - Isolated Windows App Clone Launcher"
           Icon="AppIcon.ico"
           WorkingDirectory="INSTALLFOLDER"
-          Advertise="yes" />
+          Advertise="no">
+          <ShortcutProperty Key="System.AppUserModel.ID" Value="toanbbpro.MultiVerseRS" />
+        </Shortcut>
         <Shortcut
           Id="DesktopShortcut"
           Directory="DesktopFolder"
@@ -40,7 +42,9 @@
           Description="Multi Verse RS - Isolated Windows App Clone Launcher"
           Icon="AppIcon.ico"
           WorkingDirectory="INSTALLFOLDER"
-          Advertise="yes" />
+          Advertise="no">
+          <ShortcutProperty Key="System.AppUserModel.ID" Value="toanbbpro.MultiVerseRS" />
+        </Shortcut>
       </File>
     </Component>
 

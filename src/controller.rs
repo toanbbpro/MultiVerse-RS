@@ -119,6 +119,20 @@ impl SecureVaultController {
         None
     }
 
+    pub fn app_brand_icon_path(&self) -> Option<PathBuf> {
+        for cand in [
+            self.bundle_dir.join("assets").join("icons").join("app_icon.png"),
+            self.bundle_dir.join("assets").join("icons").join("app_icon.ico"),
+            self.bundle_dir.join("assets").join("app_icon.png"),
+            self.bundle_dir.join("assets").join("app_icon.ico"),
+        ] {
+            if cand.is_file() {
+                return Some(cand);
+            }
+        }
+        None
+    }
+
     pub fn is_unlocked(&self) -> bool {
         *self.unlocked.lock().unwrap_or_else(|e| e.into_inner())
     }

@@ -4,6 +4,14 @@ use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 
+/// Decodes RGBA8 pixels from in-memory image bytes (PNG, ICO, etc.) resized to fit `target_size`.
+pub fn load_image_bytes_as_rgba(bytes: &[u8], target_size: u32) -> Option<(u32, u32, Vec<u8>)> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let resized = resize_square_contain(&img, target_size);
+    let (w, h) = resized.dimensions();
+    Some((w, h, resized.into_raw()))
+}
+
 /// Decodes a custom icon file (PNG, JPG, ICO, BMP, WEBP, SVG) into RGBA8 pixels resized to fit `target_size`.
 pub fn load_image_as_rgba(path: &Path, target_size: u32) -> Option<(u32, u32, Vec<u8>)> {
     if !path.is_file() {
@@ -108,21 +116,70 @@ pub fn convert_image_to_ico(src_path: &Path, dst_ico_path: &Path) -> Result<(), 
     };
 
     let sizes: &[u32] = &[256, 64, 48, 32, 16];
-    let mut png_entries: Vec<(u32, Vec<u8>)> = Vec::with_capacity(sizes.len());
+    let mut entries: Vec<(u32, Vec<u8>)> = Vec::with_capacity(sizes.len());
     for &sz in sizes {
         let sq = resize_square_contain(&base_img, sz);
-        let mut cursor = Cursor::new(Vec::new());
-        DynamicImage::ImageRgba8(sq)
-            .write_to(&mut cursor, ImageFormat::Png)
-            .map_err(|e| format!("Lỗi nén PNG cho kích thước {}px: {}", sz, e))?;
-        png_entries.push((sz, cursor.into_inner()));
+        if sz >= 256 {
+            let mut cursor = Cursor::new(Vec::new());
+            DynamicImage::ImageRgba8(sq)
+                .write_to(&mut cursor, ImageFormat::Png)
+                .map_err(|e| format!("Lỗi nén PNG cho kích thước {}px: {}", sz, e))?;
+            entries.push((sz, cursor.into_inner()));
+        } else {
+            entries.push((sz, encode_ico_dib_32bpp(&sq)));
+        }
     }
 
-    let ico_bytes = build_png_ico_bytes(&png_entries);
+    let ico_bytes = build_png_ico_bytes(&entries);
     if let Some(parent) = dst_ico_path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     fs::write(dst_ico_path, ico_bytes).map_err(|e| format!("Không thể ghi tệp .ico: {}", e))
+}
+
+/// Encodes an RGBA image as a standard Windows 32-bit BGRA DIB + 1bpp AND mask frame
+/// for maximum compatibility with Windows Shell, Taskbar, MSI, and Win32 LoadIcon APIs.
+fn encode_ico_dib_32bpp(img: &RgbaImage) -> Vec<u8> {
+    let w = img.width();
+    let h = img.height();
+    let and_stride = ((w + 31) / 32) * 4;
+    let xor_size = w * h * 4;
+    let and_size = and_stride * h;
+    let mut out = Vec::with_capacity(40 + (xor_size + and_size) as usize);
+
+    // BITMAPINFOHEADER (40 bytes)
+    out.extend_from_slice(&40u32.to_le_bytes()); // biSize
+    out.extend_from_slice(&(w as i32).to_le_bytes()); // biWidth
+    out.extend_from_slice(&((h * 2) as i32).to_le_bytes()); // biHeight (XOR + AND)
+    out.extend_from_slice(&1u16.to_le_bytes()); // biPlanes
+    out.extend_from_slice(&32u16.to_le_bytes()); // biBitCount
+    out.extend_from_slice(&0u32.to_le_bytes()); // biCompression = BI_RGB
+    out.extend_from_slice(&(xor_size + and_size).to_le_bytes()); // biSizeImage
+    out.extend_from_slice(&[0u8; 16]); // XPels, YPels, ClrUsed, ClrImportant
+
+    // XOR bitmap: bottom-up BGRA
+    for y in (0..h).rev() {
+        for x in 0..w {
+            let p = img.get_pixel(x, y);
+            out.push(p[2]); // B
+            out.push(p[1]); // G
+            out.push(p[0]); // R
+            out.push(p[3]); // A
+        }
+    }
+
+    // AND mask: bottom-up 1bpp padded to 4-byte boundary (1 = transparent)
+    for y in (0..h).rev() {
+        let mut row = vec![0u8; and_stride as usize];
+        for x in 0..w {
+            if img.get_pixel(x, y)[3] == 0 {
+                row[(x / 8) as usize] |= 0x80 >> (x & 7);
+            }
+        }
+        out.extend_from_slice(&row);
+    }
+
+    out
 }
 
 /// Builds a valid Windows ICO file containing PNG-compressed frames.

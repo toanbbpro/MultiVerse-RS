@@ -5,8 +5,9 @@ pub mod theme;
 
 use crate::controller::SecureVaultController;
 use crate::ui::app_window::MultiVerseApp;
+use crate::ui::icons::EMBEDDED_APP_ICON_PNG;
 use crate::ui::theme::install_vietnamese_fonts;
-use crate::vault::exe_icon::load_image_as_rgba;
+use crate::vault::exe_icon::{load_image_as_rgba, load_image_bytes_as_rgba};
 use crate::{APP_NAME, APP_VERSION};
 use eframe::egui;
 use std::sync::Arc;
@@ -19,14 +20,16 @@ pub fn run_main_gui(controller: Arc<SecureVaultController>) -> Result<(), String
         .with_min_inner_size([840.0, 580.0])
         .with_decorations(false);
 
-    if let Some(ico_path) = controller.fallback_app_ico() {
-        if let Some((w, h, rgba)) = load_image_as_rgba(&ico_path, 64) {
-            viewport = viewport.with_icon(Arc::new(egui::IconData {
-                rgba,
-                width: w,
-                height: h,
-            }));
-        }
+    let icon_rgba = controller
+        .app_brand_icon_path()
+        .and_then(|p| load_image_as_rgba(&p, 128))
+        .or_else(|| load_image_bytes_as_rgba(EMBEDDED_APP_ICON_PNG, 128));
+    if let Some((w, h, rgba)) = icon_rgba {
+        viewport = viewport.with_icon(Arc::new(egui::IconData {
+            rgba,
+            width: w,
+            height: h,
+        }));
     }
 
     let options = eframe::NativeOptions {
