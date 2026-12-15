@@ -11,16 +11,46 @@
 
   <!-- Tailwind CSS & Font Awesome -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+    (function() {
+      const saved = localStorage.getItem('mvrs_web_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
   <style>
+    /* Nền công nghệ: Cyber-Grid + Circuit Nodes */
     .bg-grid-pattern {
-      background-size: 36px 36px;
+      background-size: 40px 40px;
       background-image:
-        linear-gradient(to right, rgba(226, 232, 240, 0.7) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(226, 232, 240, 0.7) 1px, transparent 1px);
-      mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 55%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 55%, transparent 100%);
+        linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 1px 1px, rgba(37, 99, 235, 0.22) 1.2px, transparent 0);
+      mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 55%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 55%, transparent 100%);
+    }
+    html.dark .bg-grid-pattern {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+        radial-gradient(circle at 1px 1px, rgba(96, 165, 250, 0.32) 1.2px, transparent 0);
+    }
+
+    .bg-dot-pattern {
+      background-size: 28px 28px;
+      background-image:
+        radial-gradient(rgba(37, 99, 235, 0.18) 1.2px, transparent 1.2px),
+        linear-gradient(135deg, rgba(59, 130, 246, 0.03) 25%, transparent 25%);
+    }
+    html.dark .bg-dot-pattern {
+      background-image:
+        radial-gradient(rgba(56, 189, 248, 0.2) 1.2px, transparent 1.2px),
+        linear-gradient(135deg, rgba(56, 189, 248, 0.03) 25%, transparent 25%);
     }
 
     @keyframes clickRipple {
@@ -40,28 +70,31 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased font-sans overflow-x-hidden selection:bg-blue-600 selection:text-white">
+<body class="bg-slate-50 dark:bg-slate-950 bg-dot-pattern text-slate-800 dark:text-slate-100 antialiased font-sans overflow-x-hidden selection:bg-blue-600 selection:text-white transition-colors duration-300">
 
   <!-- Fixed Header -->
-  <header class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+  <header class="sticky top-0 z-50 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 shadow-2xs transition-colors duration-300">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center gap-2">
-      <a href="index.html" class="group text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <a href="index.html" class="group text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2 sm:gap-2.5 min-w-0">
         <img src="favicon.png" alt="Multi Verse RS" class="w-8 h-8 rounded-lg object-contain flex-shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
-        <span class="text-blue-600 truncate">Multi Verse <span class="text-slate-900">RS</span></span>
+        <span class="text-blue-600 dark:text-blue-400 truncate">Multi Verse <span class="text-slate-900 dark:text-white">RS</span></span>
       </a>
 
-      <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600">
-        <a href="index.html#hero" class="hover:text-blue-600 transition">Trang chủ</a>
-        <a href="index.html#download" class="hover:text-blue-600 transition">Tải về</a>
-        <a href="index.html#screenshots" class="hover:text-blue-600 transition">Giao diện</a>
-        <a href="index.html#features" class="hover:text-blue-600 transition">Tính năng</a>
-        <a href="guide.html" class="text-blue-600 font-semibold flex items-center gap-1.5">
+      <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="index.html#hero" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Trang chủ</a>
+        <a href="index.html#download" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Tải về</a>
+        <a href="index.html#screenshots" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Giao diện</a>
+        <a href="index.html#features" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Tính năng</a>
+        <a href="guide.html" class="text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1.5">
           <i class="fa-solid fa-book-open text-xs"></i> Hướng dẫn
         </a>
       </nav>
 
-      <div class="flex items-center space-x-3">
-        <a href="https://github.com/toanbbpro/MultiVerse-RS" target="_blank" title="GitHub" class="text-slate-500 hover:text-slate-900 transition p-1.5">
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <button id="theme-toggle" type="button" aria-label="Đổi chế độ Sáng / Tối" title="Chuyển Sáng / Tối" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-amber-300 flex items-center justify-center transition">
+          <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+        </button>
+        <a href="https://github.com/toanbbpro/MultiVerse-RS" target="_blank" title="GitHub" class="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition p-1.5">
           <i class="fa-brands fa-github text-xl"></i>
         </a>
         <a href="index.html#download" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition shadow-sm">
@@ -72,16 +105,17 @@
   </header>
 
   <!-- Hero Intro -->
-  <section class="relative overflow-hidden bg-white border-b border-slate-200/80">
+  <section class="relative overflow-hidden bg-white dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300">
     <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.12),transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.16),transparent_60%)] pointer-events-none"></div>
     <div class="relative z-10 max-w-5xl mx-auto px-6 py-12 md:py-16 text-center">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-600 border border-blue-200 text-xs font-semibold uppercase tracking-wider">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800/70 text-xs font-semibold uppercase tracking-wider">
         <i class="fa-solid fa-graduation-cap"></i> Tài liệu hướng dẫn chi tiết
       </span>
-      <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 mt-3 tracking-tight">
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white mt-3 tracking-tight">
         Làm chủ Multi Verse RS trong 3 phút
       </h1>
-      <p class="text-slate-600 text-sm sm:text-base mt-3 max-w-2xl mx-auto leading-relaxed">
+      <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base mt-3 max-w-2xl mx-auto leading-relaxed">
         Xem video mô phỏng trực quan ngay bên dưới hoặc theo dõi từng bước chi tiết để tạo bản clone, gắn shortcut Desktop, khóa PIN/Windows Hello và sao lưu an toàn.
       </p>
 
@@ -90,12 +124,12 @@
         <a href="#video-walkthrough" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">
           <i class="fa-solid fa-play mr-1"></i> Video hướng dẫn
         </a>
-        <a href="#step-1" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">1. Cài đặt &amp; PIN</a>
-        <a href="#step-2" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">2. Thêm Clone</a>
-        <a href="#step-3" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">3. Shortcut &amp; Icon</a>
-        <a href="#step-4" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">4. Khóa từng Clone</a>
-        <a href="#step-5" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">5. Startup &amp; Update</a>
-        <a href="#step-6" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-600 font-medium transition">6. Sao lưu, CLI &amp; FAQ</a>
+        <a href="#step-1" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-300 font-medium transition">1. Cài đặt &amp; PIN</a>
+        <a href="#step-2" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-300 font-medium transition">2. Thêm Clone</a>
+        <a href="#step-3" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-300 font-medium transition">3. Shortcut &amp; Icon</a>
+        <a href="#step-4" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-300 font-medium transition">4. Khóa từng Clone</a>
+        <a href="#step-5" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-300 font-medium transition">5. Startup &amp; Update</a>
+        <a href="#step-6" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-300 font-medium transition">6. Sao lưu, CLI &amp; FAQ</a>
       </div>
     </div>
   </section>
@@ -160,15 +194,15 @@
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-10">
 
     <!-- Step 1 -->
-    <article id="step-1" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+    <article id="step-1" class="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-6 sm:p-8 scroll-mt-20">
       <div class="grid md:grid-cols-12 gap-6 items-center">
         <div class="md:col-span-7 space-y-3">
-          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 1</span>
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Cài đặt &amp; Khởi tạo mã PIN lần đầu</h2>
-          <p class="text-sm text-slate-600 leading-relaxed">
-            Tải file <code class="px-1.5 py-0.5 bg-slate-100 rounded font-mono text-xs">MultiVerseRS_v..._x64.msi</code> từ <a href="index.html#download" class="text-blue-600 hover:underline font-medium">trang Tải về</a>, mở bộ cài và làm theo wizard (chấp nhận giấy phép <em>PolyForm Noncommercial 1.0.0</em> và chọn thư mục cài đặt).
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-300 text-xs font-bold">BƯỚC 1</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Cài đặt &amp; Khởi tạo mã PIN lần đầu</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Tải file <code class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 dark:text-slate-200 rounded font-mono text-xs">MultiVerseRS_v..._x64.msi</code> từ <a href="index.html#download" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">trang Tải về</a>, mở bộ cài và làm theo wizard (chấp nhận giấy phép <em>PolyForm Noncommercial 1.0.0</em> và chọn thư mục cài đặt).
           </p>
-          <ul class="space-y-2 text-sm text-slate-600">
+          <ul class="space-y-2 text-sm text-slate-600 dark:text-slate-300">
             <li class="flex items-start gap-2">
               <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
               <span>Ở lần mở đầu tiên, nhập mã PIN chính (tối thiểu 4 ký tự) và bấm <strong>Tạo PIN &amp; Mở</strong>.</span>
@@ -192,28 +226,28 @@
     </article>
 
     <!-- Step 2 -->
-    <article id="step-2" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+    <article id="step-2" class="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-6 sm:p-8 scroll-mt-20">
       <div class="space-y-4">
-        <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 2</span>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Thêm ứng dụng &amp; Tạo môi trường Clone mới</h2>
-        <p class="text-sm text-slate-600 leading-relaxed">
+        <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-300 text-xs font-bold">BƯỚC 2</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Thêm ứng dụng &amp; Tạo môi trường Clone mới</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           Tại tab <strong>Phần mềm</strong>, bạn có 2 cách cực nhanh để thêm một bản clone mới:
         </p>
 
         <div class="grid sm:grid-cols-2 gap-4">
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <i class="fa-solid fa-magnifying-glass text-blue-600"></i> Cách A: Gõ tên app cài sẵn trên máy
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
+              <i class="fa-solid fa-magnifying-glass text-blue-600 dark:text-blue-400"></i> Cách A: Gõ tên app cài sẵn trên máy
             </h3>
-            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
               Ngay trong khung <strong>Thêm phần mềm clone</strong>, gõ tên phần mềm (ví dụ <em>Zalo</em>, <em>Chrome</em>...) vào ô nhập đầu tiên. Danh sách app tìm thấy sẽ hiện ngay bên dưới — bấm vào biểu tượng app để tự điền đường dẫn <code class="font-mono">.exe</code>, đặt tên bản clone (VD: <em>Zalo Công Việc</em>) rồi bấm <strong>+ Thêm phần mềm</strong>.
             </p>
           </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <i class="fa-solid fa-folder-open text-emerald-600"></i> Cách B: Chọn hoặc dán tệp .exe / .msi
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
+              <i class="fa-solid fa-folder-open text-emerald-600 dark:text-emerald-400"></i> Cách B: Chọn hoặc dán tệp .exe / .msi
             </h3>
-            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
               Bấm <strong>Chọn tệp...</strong> (hoặc dán đường dẫn <code class="font-mono">.exe / .msi</code>), nhập tên hiển thị bản clone và bấm <strong>+ Thêm phần mềm</strong>. Nếu cần chỉnh chế độ cài đặt hoặc cài tự động, bấm nút <strong>Tùy chọn</strong> ngay cạnh đó.
             </p>
           </div>
@@ -223,15 +257,15 @@
         <div class="overflow-x-auto pt-2">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+              <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase text-[11px]">
                 <th class="py-2.5 pr-4">Chế độ</th>
                 <th class="py-2.5 pr-4">Khi nào nên dùng</th>
                 <th class="py-2.5">Cơ chế hoạt động</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
               <tr>
-                <td class="py-2.5 pr-4 font-semibold text-blue-600 whitespace-nowrap">Tự nhận diện</td>
+                <td class="py-2.5 pr-4 font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap">Tự nhận diện</td>
                 <td class="py-2.5 pr-4">Mặc định cho hầu hết trường hợp</td>
                 <td class="py-2.5">Tự chọn chế độ <em>Bộ cài</em> nếu file là <code class="font-mono">.msi</code> / chứa từ khóa <code class="font-mono">setup/install</code>, ngược lại gắn <code class="font-mono">.exe</code>.</td>
               </tr>
@@ -257,7 +291,7 @@
     </article>
 
     <!-- Step 3 -->
-    <article id="step-3" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+    <article id="step-3" class="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-6 sm:p-8 scroll-mt-20">
       <div class="grid md:grid-cols-12 gap-6 items-center">
         <div class="md:col-span-5">
           <div class="p-1.5 bg-slate-900 rounded-xl border border-slate-800 shadow-lg">
@@ -265,12 +299,12 @@
           </div>
         </div>
         <div class="md:col-span-7 space-y-3">
-          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 3</span>
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Tạo Shortcut Desktop 1-Click &amp; Tùy biến Icon</h2>
-          <p class="text-sm text-slate-600 leading-relaxed">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-300 text-xs font-bold">BƯỚC 3</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Tạo Shortcut Desktop 1-Click &amp; Tùy biến Icon</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             Mỗi thẻ clone ở danh sách <strong>Phần mềm riêng tư đã thêm</strong> có đầy đủ các thao tác nhanh:
           </p>
-          <ul class="space-y-2 text-sm text-slate-600">
+          <ul class="space-y-2 text-sm text-slate-600 dark:text-slate-300">
             <li class="flex items-start gap-2">
               <i class="fa-solid fa-up-right-from-square text-blue-600 mt-1"></i>
               <span><strong>Ra Desktop / Trên Desktop:</strong> Tạo hoặc gỡ shortcut <code class="font-mono">.lnk</code> ngoài Desktop (tự động nhận đúng cả đường dẫn <em>OneDrive Desktop</em>). Khi mở từ Desktop, app clone chạy thẳng mà không mở cửa sổ chính.</span>
@@ -293,40 +327,40 @@
     </article>
 
     <!-- Step 4 -->
-    <article id="step-4" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+    <article id="step-4" class="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-6 sm:p-8 scroll-mt-20">
       <div class="space-y-3">
-        <span class="inline-block px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">BƯỚC 4</span>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Thiết lập khóa PIN hoặc Windows Hello riêng cho từng Clone</h2>
-        <p class="text-sm text-slate-600 leading-relaxed">
+        <span class="inline-block px-2.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 text-xs font-bold">BƯỚC 4</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Thiết lập khóa PIN hoặc Windows Hello riêng cho từng Clone</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           Bấm vào chip <strong>Khóa riêng</strong> trên thẻ clone để chọn 1 trong 3 chế độ bảo vệ khi double-click shortcut ngoài Desktop:
         </p>
         <div class="grid sm:grid-cols-3 gap-4 pt-1">
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="font-bold text-slate-900 text-sm mb-1"><i class="fa-solid fa-lock-open text-slate-500 mr-1.5"></i> Không khóa</div>
-            <p class="text-xs text-slate-600">Bấm shortcut ngoài Desktop là mở thẳng app clone ngay lập tức.</p>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <div class="font-bold text-slate-900 dark:text-white text-sm mb-1"><i class="fa-solid fa-lock-open text-slate-500 dark:text-slate-400 mr-1.5"></i> Không khóa</div>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Bấm shortcut ngoài Desktop là mở thẳng app clone ngay lập tức.</p>
           </div>
-          <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
-            <div class="font-bold text-amber-900 text-sm mb-1"><i class="fa-solid fa-key text-amber-600 mr-1.5"></i> Khóa mã PIN</div>
-            <p class="text-xs text-amber-900/80">Hiện popup nhập PIN gọn nhẹ (có thể dùng chung PIN Vault hoặc đặt mã PIN riêng cho clone đó).</p>
+          <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70">
+            <div class="font-bold text-amber-900 dark:text-amber-300 text-sm mb-1"><i class="fa-solid fa-key text-amber-600 dark:text-amber-400 mr-1.5"></i> Khóa mã PIN</div>
+            <p class="text-xs text-amber-900/80 dark:text-amber-200/80">Hiện popup nhập PIN gọn nhẹ (có thể dùng chung PIN Vault hoặc đặt mã PIN riêng cho clone đó).</p>
           </div>
-          <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200">
-            <div class="font-bold text-blue-900 text-sm mb-1"><i class="fa-solid fa-fingerprint text-blue-600 mr-1.5"></i> Windows Hello</div>
-            <p class="text-xs text-blue-900/80">Gọi hộp thoại vân tay / khuôn mặt / PIN Windows gốc; tự động chuyển về PIN dự phòng nếu thiết bị không hỗ trợ.</p>
+          <div class="p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/70">
+            <div class="font-bold text-blue-900 dark:text-blue-300 text-sm mb-1"><i class="fa-solid fa-fingerprint text-blue-600 dark:text-blue-400 mr-1.5"></i> Windows Hello</div>
+            <p class="text-xs text-blue-900/80 dark:text-blue-200/80">Gọi hộp thoại vân tay / khuôn mặt / PIN Windows gốc; tự động chuyển về PIN dự phòng nếu thiết bị không hỗ trợ.</p>
           </div>
         </div>
-        <p class="text-xs text-slate-500 pt-1">
+        <p class="text-xs text-slate-500 dark:text-slate-400 pt-1">
           <i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Mẹo: Tick thêm ô <strong>Cũng yêu cầu xác thực khi bấm 'Mở' bên trong Multi Verse RS</strong> nếu bạn muốn bảo vệ cả khi mở từ app chính.
         </p>
       </div>
     </article>
 
     <!-- Step 5 -->
-    <article id="step-5" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
+    <article id="step-5" class="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-6 sm:p-8 scroll-mt-20">
       <div class="grid md:grid-cols-12 gap-6 items-center">
         <div class="md:col-span-7 space-y-3">
-          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 5</span>
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Giao diện, Khởi động ẩn &amp; Tự động cập nhật</h2>
-          <ul class="space-y-2.5 text-sm text-slate-600">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-300 text-xs font-bold">BƯỚC 5</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Giao diện, Khởi động ẩn &amp; Tự động cập nhật</h2>
+          <ul class="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
             <li class="flex items-start gap-2">
               <i class="fa-solid fa-palette text-indigo-500 mt-1"></i>
               <span><strong>3 giao diện &amp; Song ngữ:</strong> Đổi nhanh <strong>VI / EN</strong> ngay góc phải thanh tiêu đề. Chọn theme <em>Sáng</em>, <em>Tối</em> hoặc <em>Nền mờ (Blur)</em> kèm ảnh nền tùy chọn.</span>
@@ -350,40 +384,40 @@
     </article>
 
     <!-- Step 6: Backup, CLI, FAQ -->
-    <article id="step-6" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20 space-y-6">
+    <article id="step-6" class="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-6 sm:p-8 scroll-mt-20 space-y-6">
       <div>
-        <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-bold">BƯỚC 6</span>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">Sao lưu dữ liệu, CLI &amp; Câu hỏi thường gặp (FAQ)</h2>
+        <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-300 text-xs font-bold">BƯỚC 6</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-2">Sao lưu dữ liệu, CLI &amp; Câu hỏi thường gặp (FAQ)</h2>
       </div>
 
       <!-- CLI Table -->
       <div>
-        <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
-          <i class="fa-solid fa-terminal text-blue-600"></i> Tham số dòng lệnh (CLI)
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-terminal text-blue-600 dark:text-blue-400"></i> Tham số dòng lệnh (CLI)
         </h3>
         <div class="overflow-x-auto -mx-2 px-2">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+              <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase text-[11px]">
                 <th class="py-2 pr-4">Lệnh</th>
                 <th class="py-2">Công dụng</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --launch-app "&lt;app_id&gt;"</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 dark:text-sky-400 break-words">"Multi Verse RS.exe" --launch-app "&lt;app_id&gt;"</td>
                 <td class="py-2">Mở thẳng một bản clone (có kiểm tra khóa PIN / Windows Hello nếu bật).</td>
               </tr>
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --minimized</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 dark:text-sky-400 break-words">"Multi Verse RS.exe" --minimized</td>
                 <td class="py-2">Khởi chạy app ở trạng thái thu nhỏ xuống thanh tác vụ (Taskbar).</td>
               </tr>
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --runtime-dir "&lt;dir&gt;"</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 dark:text-sky-400 break-words">"Multi Verse RS.exe" --runtime-dir "&lt;dir&gt;"</td>
                 <td class="py-2">Chỉ định thư mục lưu dữ liệu tùy chỉnh thay cho mặc định <code class="font-mono break-all">%LOCALAPPDATA%\SecureVault</code>.</td>
               </tr>
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --embed-icon "&lt;app.exe&gt;" "&lt;icon.ico&gt;"</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 dark:text-sky-400 break-words">"Multi Verse RS.exe" --embed-icon "&lt;app.exe&gt;" "&lt;icon.ico&gt;"</td>
                 <td class="py-2">Nhúng trực tiếp tệp <code class="font-mono">.ico</code> vào tài nguyên PE của tệp <code class="font-mono">.exe</code>.</td>
               </tr>
             </tbody>
@@ -392,32 +426,32 @@
       </div>
 
       <!-- FAQ -->
-      <div class="space-y-3 pt-2 border-t border-slate-100">
-        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-circle-question text-blue-600"></i> Câu hỏi thường gặp (FAQ)
+      <div class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i class="fa-solid fa-circle-question text-blue-600 dark:text-blue-400"></i> Câu hỏi thường gặp (FAQ)
         </h3>
         <div class="grid sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <h4 class="font-bold text-slate-900">1. Bản clone có khác SID hay Hardware UUID không?</h4>
-            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+            <h4 class="font-bold text-slate-900 dark:text-white">1. Bản clone có khác SID hay Hardware UUID không?</h4>
+            <p class="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed text-xs">
               <strong>Không đổi SID/Hardware UUID</strong> (vẫn chạy dưới user Windows thật). Tuy nhiên, mỗi clone có thư mục <code class="font-mono">AppData / LocalAppData / UserProfile</code> tách biệt nên hầu hết app chat/Electron/web-app sẽ tự sinh <em>device_id</em> và phiên đăng nhập riêng như máy mới.
             </p>
           </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <h4 class="font-bold text-slate-900">2. Dữ liệu clone được lưu ở đâu? Sao lưu thế nào?</h4>
-            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+            <h4 class="font-bold text-slate-900 dark:text-white">2. Dữ liệu clone được lưu ở đâu? Sao lưu thế nào?</h4>
+            <p class="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed text-xs">
               Toàn bộ nằm tại <code class="font-mono">%LOCALAPPDATA%\SecureVault</code>. Vào tab <strong>Bảo mật -> Chọn thư mục &amp; Sao lưu ngay</strong> để đóng gói kèm manifest SHA-256 trước khi cài lại Windows.
             </p>
           </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <h4 class="font-bold text-slate-900">3. Quên mã PIN chính thì làm sao?</h4>
-            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+            <h4 class="font-bold text-slate-900 dark:text-white">3. Quên mã PIN chính thì làm sao?</h4>
+            <p class="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed text-xs">
               Ở màn hình khóa, bấm <strong>Quên mã PIN</strong> và nhập <strong>Mã dự phòng 12 ký tự</strong> đã lưu lúc khởi tạo để đặt lại PIN mới (mã dự phòng mới sẽ được tự xoay vòng ngay sau đó).
             </p>
           </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <h4 class="font-bold text-slate-900">4. Vì sao cập nhật xong icon ghim trên Taskbar vẫn là icon cũ?</h4>
-            <p class="text-slate-600 mt-1 leading-relaxed text-xs">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+            <h4 class="font-bold text-slate-900 dark:text-white">4. Vì sao cập nhật xong icon ghim trên Taskbar vẫn là icon cũ?</h4>
+            <p class="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed text-xs">
               Windows lưu cache icon của các phím tắt đã ghim (<em>Pin to Taskbar</em>). Bạn chỉ cần chuột phải bỏ ghim rồi ghim lại 1 lần là Windows sẽ nhận ngay icon chữ <strong>M</strong> mới.
             </p>
           </div>
@@ -426,12 +460,12 @@
     </article>
 
     <!-- Footer -->
-    <footer class="w-full py-6 mt-6 border-t border-slate-200/80 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-3">
-      <p>© 2026 Multi Verse RS. <em>Ý tưởng và beta bởi GymHome. Rust rewrite và maintained bởi <a href="https://github.com/toanbbpro" target="_blank" class="text-slate-700 font-medium hover:text-blue-600 hover:underline transition">ToànBB</a>.</em></p>
+    <footer class="w-full py-6 mt-6 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 dark:text-slate-400 gap-3">
+      <p>© 2026 Multi Verse RS. <em>Ý tưởng và beta bởi GymHome. Rust rewrite và maintained bởi <a href="https://github.com/toanbbpro" target="_blank" class="text-slate-700 dark:text-slate-200 font-medium hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition">ToànBB</a>.</em></p>
       <div class="flex flex-wrap justify-center gap-4 sm:gap-5">
-        <a href="index.html" class="hover:text-slate-800 transition">Trang chủ</a>
-        <a href="https://github.com/toanbbpro/MultiVerse-RS/releases" target="_blank" class="hover:text-slate-800 transition">Bản phát hành</a>
-        <a href="https://github.com/toanbbpro/MultiVerse-RS/blob/main/LICENSE" target="_blank" class="hover:text-slate-800 transition">Giấy phép (PolyForm)</a>
+        <a href="index.html" class="hover:text-slate-800 dark:hover:text-slate-200 transition">Trang chủ</a>
+        <a href="https://github.com/toanbbpro/MultiVerse-RS/releases" target="_blank" class="hover:text-slate-800 dark:hover:text-slate-200 transition">Bản phát hành</a>
+        <a href="https://github.com/toanbbpro/MultiVerse-RS/blob/main/LICENSE" target="_blank" class="hover:text-slate-800 dark:hover:text-slate-200 transition">Giấy phép (PolyForm)</a>
         <a href="https://github.com/toanbbpro/MultiVerse-RS/issues" target="_blank" class="hover:text-slate-800 transition">Báo lỗi / Góp ý</a>
       </div>
     </footer>
@@ -439,6 +473,21 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const syncThemeIcon = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        if (themeIcon) themeIcon.className = isDark ? 'fa-solid fa-sun text-sm' : 'fa-solid fa-moon text-sm';
+      };
+      syncThemeIcon();
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          localStorage.setItem('mvrs_web_theme', isDark ? 'dark' : 'light');
+          syncThemeIcon();
+        });
+      }
+
       const scenes = [
         {
           step: 'Bước 1 / 5',

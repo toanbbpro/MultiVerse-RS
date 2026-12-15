@@ -11,6 +11,16 @@
 
   <!-- Tailwind CSS & Font Awesome -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+    (function() {
+      const saved = localStorage.getItem('mvrs_web_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
   <style>
@@ -39,18 +49,33 @@
       scrollbar-width: none;
     }
 
+    /* Nền công nghệ: Cyber-Grid + Circuit Nodes */
     .bg-grid-pattern {
-      background-size: 36px 36px;
+      background-size: 40px 40px;
       background-image:
-        linear-gradient(to right, rgba(226, 232, 240, 0.7) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(226, 232, 240, 0.7) 1px, transparent 1px);
-      mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 60%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 60%, transparent 100%);
+        linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 1px 1px, rgba(37, 99, 235, 0.22) 1.2px, transparent 0);
+      mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 55%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 55%, transparent 100%);
+    }
+    html.dark .bg-grid-pattern {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+        radial-gradient(circle at 1px 1px, rgba(96, 165, 250, 0.32) 1.2px, transparent 0);
     }
 
     .bg-dot-pattern {
-      background-image: radial-gradient(rgba(148, 163, 184, 0.35) 1px, transparent 1px);
-      background-size: 22px 22px;
+      background-size: 28px 28px;
+      background-image:
+        radial-gradient(rgba(37, 99, 235, 0.2) 1.2px, transparent 1.2px),
+        linear-gradient(135deg, rgba(59, 130, 246, 0.04) 25%, transparent 25%);
+    }
+    html.dark .bg-dot-pattern {
+      background-image:
+        radial-gradient(rgba(56, 189, 248, 0.22) 1.2px, transparent 1.2px),
+        linear-gradient(135deg, rgba(56, 189, 248, 0.035) 25%, transparent 25%);
     }
 
     /* Scroll Reveal Animations */
@@ -223,31 +248,34 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased font-sans selection:bg-blue-600 selection:text-white">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased font-sans transition-colors duration-300 selection:bg-blue-600 selection:text-white">
 
   <!-- Fixed Navigation Header -->
-  <header id="main-header" class="animate-header fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/80 transition-all duration-300">
-    <div class="max-w-6xl mx-auto px-6 h-16 flex justify-between items-center">
-      <a href="#hero" class="group text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
+  <header id="main-header" class="animate-header fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-all duration-300">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center">
+      <a href="#hero" class="group text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
         <img src="favicon.png" alt="Multi Verse RS" class="w-8 h-8 rounded-lg object-contain shadow-xs transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
-        <span class="text-blue-600">Multi Verse <span class="text-slate-900">RS</span></span>
+        <span class="text-blue-600 dark:text-blue-400">Multi Verse <span class="text-slate-900 dark:text-white">RS</span></span>
       </a>
 
-      <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600">
-        <a href="#hero" data-nav="hero" class="nav-link relative py-1 text-blue-600 font-semibold hover:text-blue-600 transition">Trang chủ</a>
-        <a href="#download" data-nav="download" class="nav-link relative py-1 hover:text-blue-600 transition">Tải về</a>
-        <a href="#screenshots" data-nav="screenshots" class="nav-link relative py-1 hover:text-blue-600 transition">Giao diện</a>
-        <a href="#features" data-nav="features" class="nav-link relative py-1 hover:text-blue-600 transition">Tính năng</a>
-        <a href="guide.html" class="text-slate-700 hover:text-blue-600 font-semibold transition flex items-center gap-1.5">
-          <i class="fa-solid fa-book-open text-xs text-slate-500"></i> Hướng dẫn
+      <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#hero" data-nav="hero" class="nav-link relative py-1 text-blue-600 dark:text-blue-400 font-semibold hover:text-blue-600 dark:hover:text-blue-400 transition">Trang chủ</a>
+        <a href="#download" data-nav="download" class="nav-link relative py-1 hover:text-blue-600 dark:hover:text-blue-400 transition">Tải về</a>
+        <a href="#screenshots" data-nav="screenshots" class="nav-link relative py-1 hover:text-blue-600 dark:hover:text-blue-400 transition">Giao diện</a>
+        <a href="#features" data-nav="features" class="nav-link relative py-1 hover:text-blue-600 dark:hover:text-blue-400 transition">Tính năng</a>
+        <a href="guide.html" class="text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-book-open text-xs text-slate-500 dark:text-slate-400"></i> Hướng dẫn
         </a>
-        <a href="https://github.com/toanbbpro/MultiVerse-RS/blob/main/LICENSE" target="_blank" class="text-slate-700 hover:text-blue-600 font-semibold transition flex items-center gap-1.5">
-          <i class="fa-solid fa-scale-balanced text-xs text-slate-500"></i> Giấy phép
+        <a href="https://github.com/toanbbpro/MultiVerse-RS/blob/main/LICENSE" target="_blank" class="text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-scale-balanced text-xs text-slate-500 dark:text-slate-400"></i> Giấy phép
         </a>
       </nav>
 
-      <div class="flex items-center space-x-3">
-        <a href="https://github.com/toanbbpro/MultiVerse-RS" target="_blank" title="GitHub" class="text-slate-500 hover:text-slate-900 transition-transform duration-300 hover:scale-110 p-1.5">
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <button id="theme-toggle" type="button" aria-label="Đổi chế độ Sáng / Tối" title="Chuyển Sáng / Tối" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-amber-300 flex items-center justify-center transition">
+          <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+        </button>
+        <a href="https://github.com/toanbbpro/MultiVerse-RS" target="_blank" title="GitHub" class="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-transform duration-300 hover:scale-110 p-1.5">
           <i class="fa-brands fa-github text-xl"></i>
         </a>
         <a href="#download" class="btn-shimmer bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-300 shadow-sm hover:shadow-md hover:shadow-blue-500/20 active:scale-95">
@@ -258,57 +286,57 @@
   </header>
 
   <!-- Right Side Navigation Dots -->
-  <aside aria-label="Điều hướng nhanh" class="fixed right-2.5 sm:right-5 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-2.5 bg-white/75 backdrop-blur-md p-1.5 sm:p-2 rounded-full border border-slate-200/80 shadow-sm transition-transform duration-300 hover:scale-105">
+  <aside aria-label="Điều hướng nhanh" class="fixed right-2.5 sm:right-5 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-2.5 bg-white/75 dark:bg-slate-900/80 backdrop-blur-md p-1.5 sm:p-2 rounded-full border border-slate-200/80 dark:border-slate-700/80 shadow-sm transition-transform duration-300 hover:scale-105">
     <a href="#hero" data-section="hero" aria-label="Trang chủ" class="dot-nav group relative flex items-center justify-center p-1">
-      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
+      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 dark:bg-slate-800 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
         Trang chủ
       </span>
-      <span class="dot-circle w-2 h-5 rounded-full bg-blue-600 ring-4 ring-blue-600/20 transition-all duration-300"></span>
+      <span class="dot-circle w-2 h-5 rounded-full bg-blue-600 dark:bg-blue-400 ring-4 ring-blue-600/20 transition-all duration-300"></span>
     </a>
 
     <a href="#download" data-section="download" aria-label="Tải về" class="dot-nav group relative flex items-center justify-center p-1">
-      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
+      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 dark:bg-slate-800 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
         Tải về
       </span>
-      <span class="dot-circle w-2 h-2 rounded-full bg-slate-300 group-hover:bg-slate-400 transition-all duration-300"></span>
+      <span class="dot-circle w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 group-hover:bg-slate-400 transition-all duration-300"></span>
     </a>
 
     <a href="#screenshots" data-section="screenshots" aria-label="Giao diện" class="dot-nav group relative flex items-center justify-center p-1">
-      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
+      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 dark:bg-slate-800 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
         Giao diện
       </span>
-      <span class="dot-circle w-2 h-2 rounded-full bg-slate-300 group-hover:bg-slate-400 transition-all duration-300"></span>
+      <span class="dot-circle w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 group-hover:bg-slate-400 transition-all duration-300"></span>
     </a>
 
     <a href="#features" data-section="features" aria-label="Tính năng" class="dot-nav group relative flex items-center justify-center p-1">
-      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
+      <span class="hidden md:block absolute right-8 px-2.5 py-1 rounded-md bg-slate-900/90 dark:bg-slate-800 text-white text-[11px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none shadow-sm">
         Tính năng
       </span>
-      <span class="dot-circle w-2 h-2 rounded-full bg-slate-300 group-hover:bg-slate-400 transition-all duration-300"></span>
+      <span class="dot-circle w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 group-hover:bg-slate-400 transition-all duration-300"></span>
     </a>
   </aside>
 
   <!-- ================= SECTION 1: HERO ================= -->
-  <section id="hero" class="snap-section relative overflow-hidden bg-white">
+  <section id="hero" class="snap-section relative overflow-hidden bg-white dark:bg-slate-950 transition-colors duration-300">
     <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
-    <div class="animate-blob-center absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[320px] bg-gradient-to-tr from-blue-200/55 via-indigo-100/45 to-transparent rounded-full blur-3xl pointer-events-none"></div>
-    <div class="animate-blob-center absolute bottom-10 left-1/2 -translate-x-1/2 w-[340px] h-[340px] bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="animate-blob-center absolute -top-24 left-1/2 -translate-x-1/2 w-[580px] h-[340px] bg-gradient-to-tr from-blue-300/45 via-cyan-200/35 to-indigo-200/30 dark:from-blue-600/25 dark:via-cyan-500/15 dark:to-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="animate-blob-center absolute bottom-10 left-1/2 -translate-x-1/2 w-[360px] h-[360px] bg-blue-500/10 dark:bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="relative z-10 full-screen-section flex flex-col justify-between pt-20 md:pt-24 pb-4 md:pb-8 px-6 max-w-5xl mx-auto text-center">
       <div class="my-auto">
         <div class="reveal-up">
-          <span class="bg-blue-50/90 backdrop-blur-xs text-blue-600 border border-blue-200/80 text-[11px] font-semibold px-3.5 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs">
-            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-ping"></span>
+          <span class="bg-blue-50/90 dark:bg-blue-950/70 backdrop-blur-xs text-blue-600 dark:text-cyan-300 border border-blue-200/80 dark:border-blue-800/80 text-[11px] font-semibold px-3.5 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-cyan-400 animate-ping"></span>
             Rust Native • Cô lập môi trường • Windows 10/11
           </span>
         </div>
 
-        <h1 class="reveal-up delay-100 text-3xl sm:text-4xl md:text-6xl font-extrabold text-slate-900 mt-4 md:mt-5 tracking-tight">
+        <h1 class="reveal-up delay-100 text-3xl sm:text-4xl md:text-6xl font-extrabold text-slate-900 dark:text-white mt-4 md:mt-5 tracking-tight">
           Chạy nhiều bản clone độc lập trên Windows
         </h1>
 
-        <p class="reveal-up delay-200 text-sm sm:text-base md:text-lg text-slate-600 mt-3 md:mt-4 max-w-2xl mx-auto leading-relaxed">
-          Tách biệt hoàn toàn thư mục hồ sơ <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs sm:text-sm font-mono">AppData</code> &amp; <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs sm:text-sm font-mono">UserProfile</code> như máy mới.<br/>
+        <p class="reveal-up delay-200 text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 mt-3 md:mt-4 max-w-2xl mx-auto leading-relaxed">
+          Tách biệt hoàn toàn thư mục hồ sơ <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-cyan-300 text-xs sm:text-sm font-mono">AppData</code> &amp; <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-cyan-300 text-xs sm:text-sm font-mono">UserProfile</code> như máy mới.<br/>
           Tạo shortcut Desktop 1-click kèm khóa PIN hoặc Windows Hello riêng cho từng clone.
         </p>
 
@@ -316,11 +344,11 @@
           <a href="#download" class="btn-shimmer inline-flex items-center gap-2.5 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-500/25 transition-all duration-300 hover:scale-[1.04] hover:shadow-xl hover:shadow-blue-500/35 active:scale-95">
             <i class="fa-solid fa-download animate-bounce"></i> Tải cho Windows (.msi)
           </a>
-          <a href="#screenshots" class="inline-flex items-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-blue-300 text-sm font-semibold rounded-xl shadow-xs transition-all duration-300">
-            <i class="fa-regular fa-images text-blue-600"></i> Xem giao diện
+          <a href="#screenshots" class="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-500 text-sm font-semibold rounded-xl shadow-xs transition-all duration-300">
+            <i class="fa-regular fa-images text-blue-600 dark:text-blue-400"></i> Xem giao diện
           </a>
-          <a href="guide.html" class="inline-flex items-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-blue-300 text-sm font-semibold rounded-xl shadow-xs transition-all duration-300">
-            <i class="fa-solid fa-book-open text-blue-600"></i> Hướng dẫn
+          <a href="guide.html" class="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-500 text-sm font-semibold rounded-xl shadow-xs transition-all duration-300">
+            <i class="fa-solid fa-book-open text-blue-600 dark:text-blue-400"></i> Hướng dẫn
           </a>
         </div>
 
@@ -349,18 +377,18 @@
   </section>
 
   <!-- ================= SECTION 2: DOWNLOAD ================= -->
-  <section id="download" class="snap-section relative overflow-hidden bg-slate-100/90 border-y border-slate-200/80">
-    <div class="absolute inset-0 bg-dot-pattern opacity-75 pointer-events-none"></div>
-    <div class="animate-blob-drift absolute -top-32 -right-32 w-96 h-96 bg-blue-100/70 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="animate-blob-drift-reverse absolute -bottom-32 -left-32 w-96 h-96 bg-indigo-100/60 rounded-full blur-3xl pointer-events-none"></div>
+  <section id="download" class="snap-section relative overflow-hidden bg-slate-100/90 dark:bg-slate-900/95 border-y border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300">
+    <div class="absolute inset-0 bg-dot-pattern opacity-80 pointer-events-none"></div>
+    <div class="animate-blob-drift absolute -top-32 -right-32 w-96 h-96 bg-blue-100/70 dark:bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="animate-blob-drift-reverse absolute -bottom-32 -left-32 w-96 h-96 bg-indigo-100/60 dark:bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="relative z-10 full-screen-section flex flex-col justify-between pt-20 pb-4 md:py-20 px-6 max-w-5xl mx-auto">
       <div class="my-auto">
         <div class="reveal-up text-center mb-5 md:mb-8">
-          <span class="text-xs font-bold text-blue-600 uppercase tracking-widest">Tải ứng dụng</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Cài đặt nhanh trên Windows</h2>
-          <p class="text-slate-500 mt-1 text-xs md:text-sm">
-            Phát hành chính thức qua GitHub Actions &amp; WiX Installer <span id="latest-version-badge" class="font-semibold text-blue-600"></span>
+          <span class="text-xs font-bold text-blue-600 dark:text-cyan-400 uppercase tracking-widest">Tải ứng dụng</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Cài đặt nhanh trên Windows</h2>
+          <p class="text-slate-500 dark:text-slate-400 mt-1 text-xs md:text-sm">
+            Phát hành chính thức qua GitHub Actions &amp; WiX Installer <span id="latest-version-badge" class="font-semibold text-blue-600 dark:text-cyan-400"></span>
           </p>
         </div>
 
@@ -394,11 +422,11 @@
         </div>
 
         <!-- Info Box -->
-        <div class="reveal-up delay-300 mt-5 bg-blue-50/90 backdrop-blur-xs border border-blue-200/90 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-2xs">
-          <div class="flex items-start sm:items-center gap-2.5 text-blue-950">
-            <i class="fa-solid fa-circle-info text-blue-600 text-base mt-0.5 sm:mt-0"></i>
+        <div class="reveal-up delay-300 mt-5 bg-blue-50/90 dark:bg-blue-950/60 backdrop-blur-xs border border-blue-200/90 dark:border-blue-800/70 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-2xs">
+          <div class="flex items-start sm:items-center gap-2.5 text-blue-950 dark:text-blue-100">
+            <i class="fa-solid fa-circle-info text-blue-600 dark:text-cyan-400 text-base mt-0.5 sm:mt-0"></i>
             <span>
-              <strong>Nâng cấp liền mạch:</strong> Bộ cài <code class="px-1 py-0.5 rounded bg-white/80 font-mono">.msi</code> hỗ trợ chọn thư mục cài đặt, tự cập nhật ngay trong app và giữ nguyên toàn bộ clone &amp; mã PIN tại <code class="px-1 py-0.5 rounded bg-white/80 font-mono">%LOCALAPPDATA%\SecureVault</code>.
+              <strong>Nâng cấp liền mạch:</strong> Bộ cài <code class="px-1 py-0.5 rounded bg-white/80 dark:bg-slate-900/90 dark:text-cyan-300 font-mono">.msi</code> hỗ trợ chọn thư mục cài đặt, tự cập nhật ngay trong app và giữ nguyên toàn bộ clone &amp; mã PIN tại <code class="px-1 py-0.5 rounded bg-white/80 dark:bg-slate-900/90 dark:text-cyan-300 font-mono">%LOCALAPPDATA%\SecureVault</code>.
             </span>
           </div>
         </div>
@@ -411,23 +439,24 @@
   </section>
 
   <!-- ================= SECTION 3: SCREENSHOTS ================= -->
-  <section id="screenshots" class="snap-section relative overflow-hidden bg-white">
-    <div class="animate-blob-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-5xl h-72 bg-gradient-to-r from-blue-100/55 via-indigo-100/60 to-sky-100/55 rounded-full blur-3xl pointer-events-none"></div>
+  <section id="screenshots" class="snap-section relative overflow-hidden bg-white dark:bg-slate-950 transition-colors duration-300">
+    <div class="absolute inset-0 bg-grid-pattern opacity-60 pointer-events-none"></div>
+    <div class="animate-blob-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-5xl h-72 bg-gradient-to-r from-blue-100/55 via-indigo-100/60 to-sky-100/55 dark:from-blue-600/15 dark:via-cyan-500/15 dark:to-indigo-600/15 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="relative z-10 full-screen-section flex flex-col justify-between pt-20 pb-4 md:py-20 px-6 max-w-7xl mx-auto">
       <div class="my-auto w-full">
         <div class="reveal-up text-center mb-3 md:mb-5">
-          <span class="text-xs font-bold text-blue-600 uppercase tracking-widest">Trải nghiệm</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Hình ảnh thực tế ứng dụng</h2>
-          <p class="text-slate-500 mt-1 text-xs md:text-sm">Kéo ngang hoặc chạm vào từng màn hình để phóng to xem chi tiết</p>
+          <span class="text-xs font-bold text-blue-600 dark:text-cyan-400 uppercase tracking-widest">Trải nghiệm</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Hình ảnh thực tế ứng dụng</h2>
+          <p class="text-slate-500 dark:text-slate-400 mt-1 text-xs md:text-sm">Kéo ngang hoặc chạm vào từng màn hình để phóng to xem chi tiết</p>
         </div>
 
         <div class="relative group/gallery">
-          <button id="gallery-prev" aria-label="Cuộn sang trái" class="hidden md:flex absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200/90 hover:border-blue-600 shadow-lg hover:shadow-blue-500/25 items-center justify-center transition-all duration-300 active:scale-90 disabled:opacity-0 disabled:pointer-events-none">
+          <button id="gallery-prev" aria-label="Cuộn sang trái" class="hidden md:flex absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 dark:bg-slate-900/95 hover:bg-blue-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200/90 dark:border-slate-700 hover:border-blue-600 shadow-lg hover:shadow-blue-500/25 items-center justify-center transition-all duration-300 active:scale-90 disabled:opacity-0 disabled:pointer-events-none">
             <i class="fa-solid fa-chevron-left text-sm"></i>
           </button>
 
-          <button id="gallery-next" aria-label="Cuộn sang phải" class="hidden md:flex absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200/90 hover:border-blue-600 shadow-lg hover:shadow-blue-500/25 items-center justify-center transition-all duration-300 active:scale-90 disabled:opacity-0 disabled:pointer-events-none">
+          <button id="gallery-next" aria-label="Cuộn sang phải" class="hidden md:flex absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 dark:bg-slate-900/95 hover:bg-blue-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200/90 dark:border-slate-700 hover:border-blue-600 shadow-lg hover:shadow-blue-500/25 items-center justify-center transition-all duration-300 active:scale-90 disabled:opacity-0 disabled:pointer-events-none">
             <i class="fa-solid fa-chevron-right text-sm"></i>
           </button>
 
@@ -439,7 +468,7 @@
                   <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
                 </div>
               </div>
-              <span class="block mt-3 text-xs font-medium text-slate-600 group-hover:text-blue-600 transition">Màn hình khóa PIN &amp; Windows Hello</span>
+              <span class="block mt-3 text-xs font-medium text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition">Màn hình khóa PIN &amp; Windows Hello</span>
             </div>
 
             <div class="reveal-scale delay-150 screenshot-item flex-shrink-0 snap-center text-center group cursor-pointer" data-index="1">
@@ -449,7 +478,7 @@
                   <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
                 </div>
               </div>
-              <span class="block mt-3 text-xs font-medium text-slate-600 group-hover:text-blue-600 transition">Quản lý clone &amp; Shortcut Desktop</span>
+              <span class="block mt-3 text-xs font-medium text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition">Quản lý clone &amp; Shortcut Desktop</span>
             </div>
 
             <div class="reveal-scale delay-200 screenshot-item flex-shrink-0 snap-center text-center group cursor-pointer" data-index="2">
@@ -459,7 +488,7 @@
                   <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
                 </div>
               </div>
-              <span class="block mt-3 text-xs font-medium text-slate-600 group-hover:text-blue-600 transition">Bảo mật &amp; Sao lưu Vault</span>
+              <span class="block mt-3 text-xs font-medium text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition">Bảo mật &amp; Sao lưu Vault</span>
             </div>
 
             <div class="reveal-scale delay-300 screenshot-item flex-shrink-0 snap-center text-center group cursor-pointer" data-index="3">
@@ -469,7 +498,7 @@
                   <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
                 </div>
               </div>
-              <span class="block mt-3 text-xs font-medium text-slate-600 group-hover:text-blue-600 transition">Cài đặt, Giao diện &amp; Auto-Update</span>
+              <span class="block mt-3 text-xs font-medium text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition">Cài đặt, Giao diện &amp; Auto-Update</span>
             </div>
           </div>
         </div>
@@ -482,15 +511,16 @@
   </section>
 
   <!-- ================= SECTION 4: FEATURES & FOOTER ================= -->
-  <section id="features" class="relative overflow-hidden bg-gradient-to-b from-slate-50 via-blue-50/25 to-indigo-50/40 border-t border-slate-200/70">
-    <div class="animate-blob-drift absolute top-12 left-10 w-80 h-80 bg-blue-200/30 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="animate-blob-drift-reverse absolute bottom-16 right-10 w-80 h-80 bg-indigo-200/30 rounded-full blur-3xl pointer-events-none"></div>
+  <section id="features" class="relative overflow-hidden bg-gradient-to-b from-slate-50 via-blue-50/25 to-indigo-50/40 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-t border-slate-200/70 dark:border-slate-800 transition-colors duration-300">
+    <div class="absolute inset-0 bg-dot-pattern opacity-60 pointer-events-none"></div>
+    <div class="animate-blob-drift absolute top-12 left-10 w-80 h-80 bg-blue-200/30 dark:bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="animate-blob-drift-reverse absolute bottom-16 right-10 w-80 h-80 bg-indigo-200/30 dark:bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="relative z-10 py-20 px-6 max-w-6xl mx-auto">
       <div class="reveal-up text-center mb-8 md:mb-12">
-        <span class="text-xs font-bold text-blue-600 uppercase tracking-widest">Tính năng</span>
-        <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 mt-1">Sức mạnh của Multi Verse RS</h2>
-        <p class="text-slate-500 mt-2 text-xs md:text-sm max-w-2xl mx-auto">Viết lại hoàn toàn bằng Rust — khởi chạy tức thì, không bloat, an toàn tuyệt đối cho mọi bản clone của bạn</p>
+        <span class="text-xs font-bold text-blue-600 dark:text-cyan-400 uppercase tracking-widest">Tính năng</span>
+        <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Sức mạnh của Multi Verse RS</h2>
+        <p class="text-slate-500 dark:text-slate-400 mt-2 text-xs md:text-sm max-w-2xl mx-auto">Viết lại hoàn toàn bằng Rust — khởi chạy tức thì, không bloat, an toàn tuyệt đối cho mọi bản clone của bạn</p>
       </div>
 
       <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -595,14 +625,14 @@
       </div>
 
       <!-- Footer -->
-      <footer class="reveal-up delay-200 w-full py-6 mt-12 md:mt-16 border-t border-slate-200/80 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-3">
-        <p>© 2026 Multi Verse RS. <em>Ý tưởng và beta bởi GymHome. Rust rewrite và maintained bởi <a href="https://github.com/toanbbpro" target="_blank" class="text-slate-700 font-medium hover:text-blue-600 hover:underline transition">ToànBB</a>.</em></p>
+      <footer class="reveal-up delay-200 w-full py-6 mt-12 md:mt-16 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 dark:text-slate-400 gap-3">
+        <p>© 2026 Multi Verse RS. <em>Ý tưởng và beta bởi GymHome. Rust rewrite và maintained bởi <a href="https://github.com/toanbbpro" target="_blank" class="text-slate-700 dark:text-slate-200 font-medium hover:text-blue-600 dark:hover:text-cyan-400 hover:underline transition">ToànBB</a>.</em></p>
         <div class="flex flex-wrap justify-center gap-4 sm:gap-5">
-          <a href="guide.html" class="text-blue-600 font-semibold hover:underline">Hướng dẫn sử dụng</a>
-          <a href="https://github.com/toanbbpro/MultiVerse-RS/releases" target="_blank" class="hover:text-slate-800 transition">Bản phát hành</a>
-          <a href="https://github.com/toanbbpro/MultiVerse-RS/blob/main/LICENSE" target="_blank" class="hover:text-slate-800 transition">Giấy phép (PolyForm)</a>
-          <a href="https://github.com/toanbbpro/MultiVerse-RS" target="_blank" class="hover:text-slate-800 transition">Mã nguồn GitHub</a>
-          <a href="https://github.com/toanbbpro/MultiVerse-RS/issues" target="_blank" class="hover:text-slate-800 transition">Báo lỗi / Góp ý</a>
+          <a href="guide.html" class="text-blue-600 dark:text-cyan-400 font-semibold hover:underline">Hướng dẫn sử dụng</a>
+          <a href="https://github.com/toanbbpro/MultiVerse-RS/releases" target="_blank" class="hover:text-slate-800 dark:hover:text-slate-200 transition">Bản phát hành</a>
+          <a href="https://github.com/toanbbpro/MultiVerse-RS/blob/main/LICENSE" target="_blank" class="hover:text-slate-800 dark:hover:text-slate-200 transition">Giấy phép (PolyForm)</a>
+          <a href="https://github.com/toanbbpro/MultiVerse-RS" target="_blank" class="hover:text-slate-800 dark:hover:text-slate-200 transition">Mã nguồn GitHub</a>
+          <a href="https://github.com/toanbbpro/MultiVerse-RS/issues" target="_blank" class="hover:text-slate-800 dark:hover:text-slate-200 transition">Báo lỗi / Góp ý</a>
         </div>
       </footer>
     </div>
@@ -706,6 +736,22 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
+      // Theme toggle (synced across index & guide)
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const syncThemeIcon = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        if (themeIcon) themeIcon.className = isDark ? 'fa-solid fa-sun text-sm' : 'fa-solid fa-moon text-sm';
+      };
+      syncThemeIcon();
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          localStorage.setItem('mvrs_web_theme', isDark ? 'dark' : 'light');
+          syncThemeIcon();
+        });
+      }
+
       // 1. Scroll Reveal Animation Observer
       const revealElements = document.querySelectorAll('.reveal-up, .reveal-scale');
       const revealObserver = new IntersectionObserver((entries) => {
