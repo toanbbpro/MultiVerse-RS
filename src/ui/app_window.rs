@@ -57,11 +57,10 @@ pub struct MultiVerseApp {
     app_name_input: String,
     app_mode: String,
     silent_install: bool,
+    show_advanced_add: bool,
 
     // Installed apps scan
     installed_apps: Vec<InstalledAppInfo>,
-    installed_filter: String,
-    only_launchable: bool,
     scanning_installed: bool,
     scan_rx: Option<Receiver<Vec<InstalledAppInfo>>>,
 
@@ -128,9 +127,8 @@ impl MultiVerseApp {
             app_name_input: String::new(),
             app_mode: "auto".into(),
             silent_install: false,
+            show_advanced_add: false,
             installed_apps: Vec::new(),
-            installed_filter: String::new(),
-            only_launchable: true,
             scanning_installed: false,
             scan_rx: None,
             vault_apps: Vec::new(),
@@ -1053,11 +1051,10 @@ impl MultiVerseApp {
     fn render_apps_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, p: ThemePalette) {
         let l = self.lang;
         let is_light = self.theme == ThemeMode::Light;
-        let st = self.controller.get_initial_state();
         let content_w = ui.available_width();
         let card_inner_w = (content_w - 30.0).max(240.0);
 
-        // Card 1: Add New Clone Form
+        // Unified compact Card: Add Clone + Quick Installed App Search
         Frame::new()
             .fill(p.card_bg)
             .stroke(Stroke::new(1.0_f32, p.card_border))
@@ -1066,46 +1063,94 @@ impl MultiVerseApp {
             .show(ui, |ui| {
                 ui.set_width(card_inner_w);
 
-                // Section header + elided isolated path on right
+                // Header: Title left, compact PC app count + Rescan right (no clutter path line)
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new(l.t("Thêm phần mềm clone", "Add New Clone"))
-                            .size(14.0)
+                            .size(14.5)
                             .strong()
                             .color(p.text_primary),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let full_dir = st.apps_install_dir.display().to_string();
-                        let max_dir_chars = if card_inner_w >= 820.0 { 52 } else { 36 };
-                        ui.label(
-                            RichText::new(format!(
-                                "{}: {}",
-                                l.t("Thư mục riêng", "Isolated dir"),
-                                elide_middle(&full_dir, max_dir_chars)
+                        let scan_hex = if is_light { "#1e293b" } else { "#e2e8f0" };
+                        let scan_tex = self.icons.svg_icon(ctx, "scan", scan_hex, 12).cloned();
+                        let scan_lbl = if self.scanning_installed {
+                            l.t("Đang quét...", "Scanning...")
+                        } else {
+                            l.t("Quét lại", "Rescan")
+                        };
+                        if ui
+                            .add_enabled(
+                                !self.scanning_installed,
+                                make_icon_btn(
+                                    scan_tex.as_ref(),
+                                    12.0,
+                                    RichText::new(scan_lbl).size(11.5).color(p.btn_sec_text),
+                                )
+                                .fill(p.btn_sec_bg)
+                                .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                .corner_radius(CornerRadius::same(7))
+                                .min_size(Vec2::new(82.0, 24.0)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(l.t(
+                                "Quét lại danh sách ứng dụng cài sẵn trên máy",
+                                "Rescan installed Windows applications",
                             ))
-                            .size(11.5)
-                            .color(p.text_muted),
-                        )
-                        .on_hover_text(&full_dir);
+                            .clicked()
+                        {
+                            self.start_installed_apps_scan(true);
+                        }
+
+                        if !self.installed_apps.is_empty() && !self.scanning_installed {
+                            let status_txt = if l == Lang::Vi {
+                                format!("{} app sẵn sàng", self.installed_apps.len())
+                            } else {
+                                format!("{} apps ready", self.installed_apps.len())
+                            };
+                            ui.label(RichText::new(status_txt).size(11.5).color(p.text_muted));
+                        }
                     });
                 });
 
-                ui.add_space(6.0);
+                ui.add_space(8.0);
 
-                // Row 1: Path input + Browse button (exact width budget incl. TextEdit margin)
+                // Row 1: Unified search / path input + Clear + Browse file
                 ui.horizontal(|ui| {
-                    let browse_w = 192.0;
-                    let input_w = (card_inner_w - browse_w - 8.0 - 22.0).max(120.0);
+                    let browse_w = 136.0;
+                    let clear_extra = if self.app_path_input.is_empty() {
+                        0.0
+                    } else {
+                        36.0
+                    };
+                    let input_w =
+                        (card_inner_w - browse_w - clear_extra - 8.0 - 22.0).max(120.0);
                     ui.add(
                         TextEdit::singleline(&mut self.app_path_input)
                             .hint_text(l.t(
-                                "Chọn hoặc dán đường dẫn tệp .exe / .msi...",
-                                "Browse or paste .exe / .msi path...",
+                                "Gõ tên app trên máy (VD: Zalo) hoặc dán đường dẫn .exe / .msi...",
+                                "Type PC app name (e.g. Zalo) or paste .exe / .msi path...",
                             ))
                             .desired_width(input_w)
                             .margin(Margin::symmetric(10, 8))
                             .vertical_align(Align::Center),
                     );
+                    if !self.app_path_input.is_empty()
+                        && ui
+                            .add(
+                                Button::new(RichText::new("✕").size(12.0).color(p.text_muted))
+                                    .fill(p.btn_sec_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                    .corner_radius(CornerRadius::same(8))
+                                    .min_size(Vec2::new(28.0, 32.0)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(l.t("Xóa", "Clear"))
+                            .clicked()
+                    {
+                        self.app_path_input.clear();
+                    }
+
                     let browse_hex = if is_light { "#1e293b" } else { "#f1f5f9" };
                     let browse_tex = self.icons.svg_icon(ctx, "browse", browse_hex, 14).cloned();
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1114,12 +1159,9 @@ impl MultiVerseApp {
                                 make_icon_btn(
                                     browse_tex.as_ref(),
                                     14.0,
-                                    RichText::new(l.t(
-                                        "Chọn tệp .exe / .msi...",
-                                        "Browse .exe / .msi...",
-                                    ))
-                                    .size(12.0)
-                                    .color(p.text_primary),
+                                    RichText::new(l.t("Chọn tệp...", "Browse..."))
+                                        .size(12.0)
+                                        .color(p.text_primary),
                                 )
                                 .fill(p.btn_sec_bg)
                                 .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
@@ -1151,37 +1193,173 @@ impl MultiVerseApp {
                     });
                 });
 
+                // Inline quick-pick app results when user types a keyword (not a file path)
+                let raw_q = self.app_path_input.trim();
+                let is_path_like = raw_q.contains('\\')
+                    || raw_q.contains('/')
+                    || raw_q.contains(':')
+                    || raw_q.to_ascii_lowercase().ends_with(".exe")
+                    || raw_q.to_ascii_lowercase().ends_with(".msi");
+                if !raw_q.is_empty() && !is_path_like {
+                    let q = raw_q.to_lowercase();
+                    let matches: Vec<InstalledAppInfo> = self
+                        .installed_apps
+                        .iter()
+                        .filter(|a| {
+                            a.launchable
+                                && format!("{} {} {}", a.name, a.publisher, a.exe_path)
+                                    .to_lowercase()
+                                    .contains(&q)
+                        })
+                        .take(12)
+                        .cloned()
+                        .collect();
+
+                    if !matches.is_empty() {
+                        ui.add_space(8.0);
+                        ScrollArea::vertical()
+                            .id_salt("installed_apps_scroll")
+                            .max_height(145.0)
+                            .show(ui, |ui| {
+                                let tile_w = 128.0;
+                                let cols = ((card_inner_w / (tile_w + 8.0)).floor() as usize)
+                                    .clamp(2, 6);
+                                for chunk in matches.chunks(cols) {
+                                    ui.horizontal(|ui| {
+                                        for app in chunk {
+                                            let target = if !app.exe_path.is_empty() {
+                                                app.exe_path.clone()
+                                            } else {
+                                                app.install_dir.clone()
+                                            };
+                                            let (rect, resp) = ui.allocate_exact_size(
+                                                Vec2::new(tile_w, 66.0),
+                                                Sense::click(),
+                                            );
+                                            let resp = resp
+                                                .on_hover_cursor(egui::CursorIcon::PointingHand);
+                                            let fill = if resp.hovered() {
+                                                p.btn_sec_bg
+                                            } else {
+                                                Color32::TRANSPARENT
+                                            };
+                                            let stroke = if resp.hovered() {
+                                                Stroke::new(1.0_f32, p.btn_accent_border)
+                                            } else {
+                                                Stroke::NONE
+                                            };
+                                            ui.painter().rect(
+                                                rect,
+                                                CornerRadius::same(10),
+                                                fill,
+                                                stroke,
+                                                egui::StrokeKind::Inside,
+                                            );
+                                            if let Some(tex) = self.icons.app_icon(
+                                                ctx,
+                                                &format!("inst_{}", app.name),
+                                                &target,
+                                                "",
+                                                32,
+                                            ) {
+                                                let ic_rect = Rect::from_center_size(
+                                                    egui::pos2(rect.center().x, rect.top() + 23.0),
+                                                    Vec2::splat(30.0),
+                                                );
+                                                ui.painter().image(
+                                                    tex.id(),
+                                                    ic_rect,
+                                                    Rect::from_min_max(
+                                                        egui::pos2(0.0, 0.0),
+                                                        egui::pos2(1.0, 1.0),
+                                                    ),
+                                                    Color32::WHITE,
+                                                );
+                                            }
+                                            ui.painter().text(
+                                                egui::pos2(rect.center().x, rect.bottom() - 12.0),
+                                                egui::Align2::CENTER_CENTER,
+                                                truncate_chars(&app.name, 16),
+                                                egui::FontId::proportional(11.5),
+                                                p.text_primary,
+                                            );
+                                            let tip = format!(
+                                                "{}\n{}\n{}",
+                                                app.name, app.publisher, target
+                                            );
+                                            if resp.on_hover_text(tip).clicked()
+                                                && !target.is_empty()
+                                            {
+                                                self.app_path_input = target;
+                                                if self.app_name_input.trim().is_empty() {
+                                                    self.app_name_input = app.name.clone();
+                                                }
+                                            }
+                                        }
+                                    });
+                                }
+                            });
+                    }
+                }
+
                 ui.add_space(8.0);
 
-                // Row 2: Display name + Mode + Silent install + Add button
+                // Row 2: Display name + Advanced toggle + Add button
                 ui.horizontal(|ui| {
-                    let mode_w = 178.0;
-                    let silent_w = 104.0;
-                    let add_w = 152.0;
-                    let name_w = (card_inner_w - mode_w - silent_w - add_w - 24.0 - 22.0).max(120.0);
+                    let adv_w = 104.0;
+                    let add_w = 154.0;
+                    let name_w = (card_inner_w - adv_w - add_w - 16.0 - 22.0).max(140.0);
                     ui.add(
                         TextEdit::singleline(&mut self.app_name_input)
-                            .hint_text(l.t("Tên hiển thị phần mềm...", "Display name..."))
+                            .hint_text(l.t(
+                                "Tên hiển thị bản clone (VD: Zalo 2)...",
+                                "Clone display name (e.g. Zalo Work)...",
+                            ))
                             .desired_width(name_w)
                             .margin(Margin::symmetric(10, 8))
                             .vertical_align(Align::Center),
                     );
 
-                    ComboBox::from_id_salt("app_mode_combo")
-                        .width(mode_w)
-                        .height(33.0)
-                        .selected_text(app_mode_label(&self.app_mode, l))
-                        .show_ui(ui, |ui| {
-                            for key in ["auto", "installer", "portable_copy", "app"] {
-                                ui.selectable_value(
-                                    &mut self.app_mode,
-                                    key.to_string(),
-                                    app_mode_label(key, l),
-                                );
-                            }
-                        });
-
-                    ui.checkbox(&mut self.silent_install, l.t("Cài tự động", "Silent install"));
+                    let adv_hex = if is_light { "#1e293b" } else { "#e2e8f0" };
+                    let adv_tex = self.icons.svg_icon(ctx, "settings", adv_hex, 13).cloned();
+                    if ui
+                        .add(
+                            make_icon_btn(
+                                adv_tex.as_ref(),
+                                13.0,
+                                RichText::new(l.t("Tùy chọn", "Options"))
+                                    .size(12.0)
+                                    .color(if self.show_advanced_add {
+                                        p.btn_accent_text
+                                    } else {
+                                        p.btn_sec_text
+                                    }),
+                            )
+                            .fill(if self.show_advanced_add {
+                                p.btn_accent_bg
+                            } else {
+                                p.btn_sec_bg
+                            })
+                            .stroke(Stroke::new(
+                                1.0_f32,
+                                if self.show_advanced_add {
+                                    p.btn_accent_border
+                                } else {
+                                    p.btn_sec_border
+                                },
+                            ))
+                            .corner_radius(CornerRadius::same(9))
+                            .min_size(Vec2::new(adv_w, 33.0)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(l.t(
+                            "Hiện/ẩn chế độ cài đặt nâng cao",
+                            "Show/hide advanced install options",
+                        ))
+                        .clicked()
+                    {
+                        self.show_advanced_add = !self.show_advanced_add;
+                    }
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let add_tex = self.icons.svg_icon(ctx, "add", "#ffffff", 14).cloned();
@@ -1254,235 +1432,35 @@ impl MultiVerseApp {
                         }
                     });
                 });
-            });
 
-        ui.add_space(8.0);
-
-        // Card 2: Installed Apps on Windows
-        Frame::new()
-            .fill(p.card_bg)
-            .stroke(Stroke::new(1.0_f32, p.card_border))
-            .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::symmetric(14, 11))
-            .show(ui, |ui| {
-                ui.set_width(card_inner_w);
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(l.t(
-                            "Ứng dụng đang cài sẵn trên máy",
-                            "Installed Windows Applications",
-                        ))
-                        .size(14.0)
-                        .strong()
-                        .color(p.text_primary),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let hint = if self.scanning_installed {
-                            l.t("Đang quét ứng dụng trên máy...", "Scanning installed apps...")
-                                .into()
-                        } else if self.installed_apps.is_empty() {
-                            l.t(
-                                "Nhập từ khóa để hiển thị ứng dụng cài sẵn",
-                                "Type a keyword to filter installed apps",
-                            )
-                            .into()
-                        } else if l == Lang::Vi {
-                            format!(
-                                "Sẵn sàng tìm trong {} ứng dụng — nhập từ khóa để hiển thị",
-                                self.installed_apps.len()
-                            )
-                        } else {
-                            format!(
-                                "Ready to search {} apps — type a keyword to show",
-                                self.installed_apps.len()
-                            )
-                        };
-                        ui.label(RichText::new(hint).size(11.5).color(p.text_muted));
-                    });
-                });
-
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    let scan_w = 162.0;
-                    let exe_chk_w = 156.0;
-                    let clear_extra = if self.installed_filter.is_empty() {
-                        0.0
-                    } else {
-                        36.0
-                    };
-                    let filter_w =
-                        (card_inner_w - scan_w - exe_chk_w - clear_extra - 16.0 - 22.0).max(120.0);
-                    ui.add(
-                        TextEdit::singleline(&mut self.installed_filter)
-                            .hint_text(l.t(
-                                "Lọc theo tên phần mềm hoặc nhà phát hành...",
-                                "Filter by app name or publisher...",
-                            ))
-                            .desired_width(filter_w)
-                            .margin(Margin::symmetric(10, 8))
-                            .vertical_align(Align::Center),
-                    );
-                    if !self.installed_filter.is_empty()
-                        && ui
-                            .add(
-                                Button::new(RichText::new("✕").size(12.0).color(p.text_muted))
-                                    .fill(p.btn_sec_bg)
-                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
-                                    .corner_radius(CornerRadius::same(8))
-                                    .min_size(Vec2::new(28.0, 32.0)),
-                            )
-                            .on_hover_cursor(egui::CursorIcon::PointingHand)
-                            .on_hover_text(l.t("Xóa bộ lọc", "Clear filter"))
-                            .clicked()
-                    {
-                        self.installed_filter.clear();
-                    }
-                    ui.checkbox(
-                        &mut self.only_launchable,
-                        l.t("Chỉ hiện có tệp .exe", "Only with .exe"),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let scan_label = if self.scanning_installed {
-                            l.t("Đang quét...", "Scanning...")
-                        } else {
-                            l.t("Quét ứng dụng máy", "Scan PC Apps")
-                        };
-                        let scan_tex = self.icons.svg_icon(ctx, "scan", "#ffffff", 14).cloned();
-                        if ui
-                            .add_enabled(
-                                !self.scanning_installed,
-                                make_icon_btn(
-                                    scan_tex.as_ref(),
-                                    14.0,
-                                    RichText::new(scan_label)
-                                        .size(12.5)
-                                        .strong()
-                                        .color(Color32::WHITE),
-                                )
-                                .fill(p.primary_bg)
-                                .stroke(Stroke::new(1.0_f32, p.primary_border))
-                                .corner_radius(CornerRadius::same(9))
-                                .min_size(Vec2::new(scan_w, 33.0)),
-                            )
-                            .on_hover_cursor(egui::CursorIcon::PointingHand)
-                            .clicked()
-                        {
-                            self.start_installed_apps_scan(true);
-                        }
-                    });
-                });
-
-                let q = self.installed_filter.trim().to_lowercase();
-                if !q.is_empty() {
-                    ui.add_space(10.0);
-                    let matches: Vec<InstalledAppInfo> = self
-                        .installed_apps
-                        .iter()
-                        .filter(|a| {
-                            if self.only_launchable && !a.launchable {
-                                return false;
-                            }
-                            format!("{} {} {} {}", a.name, a.publisher, a.exe_path, a.install_dir)
-                                .to_lowercase()
-                                .contains(&q)
-                        })
-                        .take(18)
-                        .cloned()
-                        .collect();
-
-                    if matches.is_empty() {
+                if self.show_advanced_add {
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new(l.t(
-                                "Không có ứng dụng nào khớp bộ lọc.",
-                                "No installed apps match your filter.",
-                            ))
-                            .size(12.0)
-                            .color(p.text_muted),
+                            RichText::new(l.t("Chế độ:", "Mode:"))
+                                .size(12.0)
+                                .color(p.text_muted),
                         );
-                    } else {
-                        ScrollArea::vertical()
-                            .id_salt("installed_apps_scroll")
-                            .max_height(155.0)
-                            .show(ui, |ui| {
-                                let tile_w = 128.0;
-                                let cols = ((card_inner_w / (tile_w + 8.0)).floor() as usize)
-                                    .clamp(2, 6);
-                                for chunk in matches.chunks(cols) {
-                                    ui.horizontal(|ui| {
-                                        for app in chunk {
-                                            let target = if !app.exe_path.is_empty() {
-                                                app.exe_path.clone()
-                                            } else {
-                                                app.install_dir.clone()
-                                            };
-                                            let (rect, resp) = ui.allocate_exact_size(
-                                                Vec2::new(tile_w, 68.0),
-                                                Sense::click(),
-                                            );
-                                            let resp = resp
-                                                .on_hover_cursor(egui::CursorIcon::PointingHand);
-                                            let fill = if resp.hovered() {
-                                                p.btn_sec_bg
-                                            } else {
-                                                Color32::TRANSPARENT
-                                            };
-                                            let stroke = if resp.hovered() {
-                                                Stroke::new(1.0_f32, p.btn_accent_border)
-                                            } else {
-                                                Stroke::NONE
-                                            };
-                                            ui.painter().rect(
-                                                rect,
-                                                CornerRadius::same(10),
-                                                fill,
-                                                stroke,
-                                                egui::StrokeKind::Inside,
-                                            );
-                                            if let Some(tex) = self.icons.app_icon(
-                                                ctx,
-                                                &format!("inst_{}", app.name),
-                                                &target,
-                                                "",
-                                                32,
-                                            ) {
-                                                let ic_rect = Rect::from_center_size(
-                                                    egui::pos2(rect.center().x, rect.top() + 24.0),
-                                                    Vec2::splat(30.0),
-                                                );
-                                                ui.painter().image(
-                                                    tex.id(),
-                                                    ic_rect,
-                                                    Rect::from_min_max(
-                                                        egui::pos2(0.0, 0.0),
-                                                        egui::pos2(1.0, 1.0),
-                                                    ),
-                                                    Color32::WHITE,
-                                                );
-                                            }
-                                            ui.painter().text(
-                                                egui::pos2(rect.center().x, rect.bottom() - 13.0),
-                                                egui::Align2::CENTER_CENTER,
-                                                truncate_chars(&app.name, 16),
-                                                egui::FontId::proportional(11.5),
-                                                p.text_primary,
-                                            );
-                                            let tip = format!(
-                                                "{}\n{}\n{}",
-                                                app.name, app.publisher, target
-                                            );
-                                            if resp.on_hover_text(tip).clicked()
-                                                && !target.is_empty()
-                                            {
-                                                self.app_path_input = target;
-                                                if self.app_name_input.trim().is_empty() {
-                                                    self.app_name_input = app.name.clone();
-                                                }
-                                            }
-                                        }
-                                    });
+                        ComboBox::from_id_salt("app_mode_combo")
+                            .width(195.0)
+                            .height(30.0)
+                            .selected_text(app_mode_label(&self.app_mode, l))
+                            .show_ui(ui, |ui| {
+                                for key in ["auto", "installer", "portable_copy", "app"] {
+                                    ui.selectable_value(
+                                        &mut self.app_mode,
+                                        key.to_string(),
+                                        app_mode_label(key, l),
+                                    );
                                 }
                             });
-                    }
+
+                        ui.add_space(8.0);
+                        ui.checkbox(
+                            &mut self.silent_install,
+                            l.t("Cài tự động (Silent install)", "Silent install"),
+                        );
+                    });
                 }
             });
 
@@ -1711,25 +1689,25 @@ impl MultiVerseApp {
 
                                     ui.add_space(6.0);
 
-                                    // Row 2: Auto-open checkbox + Per-Clone Lock & Desktop Shortcut chips
+                                    // Row 2: Windows startup checkbox + Per-Clone Lock & Desktop Shortcut chips
                                     ui.horizontal(|ui| {
-                                        let mut auto_open = app.record.auto_launch_on_open;
+                                        let mut auto_start = app.record.auto_start_windows;
                                         if ui
                                             .checkbox(
-                                                &mut auto_open,
+                                                &mut auto_start,
                                                 RichText::new(l.t(
-                                                    "Chạy khi mở app",
-                                                    "Auto-launch",
+                                                    "Chạy khi khởi động máy",
+                                                    "Start with PC",
                                                 ))
                                                 .size(12.0),
                                             )
                                             .on_hover_text(l.t(
-                                                "Tự động chạy phần mềm khi mở Multi Verse RS",
-                                                "Automatically launch this clone when unlocking Multi Verse RS",
+                                                "Chạy khi mở máy, không cần mở Multi Verse RS (không cần nhập pass Vault)",
+                                                "Launch automatically on Windows startup — no need to open or unlock Multi Verse RS",
                                             ))
                                             .changed()
                                         {
-                                            action_toggle_auto = Some((aid.clone(), auto_open));
+                                            action_toggle_auto = Some((aid.clone(), auto_start));
                                         }
 
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -2012,9 +1990,31 @@ impl MultiVerseApp {
             self.attempt_launch_clone(&app);
         }
         if let Some((aid, val)) = action_toggle_auto {
-            if let Err(e) = self.controller.update_app_startup_options(&aid, Some(val), None) {
-                self.alert
-                    .show_error(l.t("Cập nhật khởi động", "Startup Option"), e);
+            match self.controller.update_app_startup_options(&aid, None, Some(val)) {
+                Ok(rec) => {
+                    self.set_toast(if val {
+                        format!(
+                            "{} '{}'",
+                            l.t(
+                                "Đã bật tự chạy khi khởi động máy cho",
+                                "Enabled Windows startup for",
+                            ),
+                            rec.name
+                        )
+                    } else {
+                        format!(
+                            "{} '{}'",
+                            l.t(
+                                "Đã tắt tự chạy khi khởi động máy cho",
+                                "Disabled Windows startup for",
+                            ),
+                            rec.name
+                        )
+                    });
+                }
+                Err(e) => self
+                    .alert
+                    .show_error(l.t("Cập nhật khởi động", "Startup Option"), e),
             }
             self.refresh_vault_apps();
         }

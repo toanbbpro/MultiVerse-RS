@@ -351,6 +351,16 @@ fn test_per_clone_lock_pin_and_windows_hello_shortcut_flow() {
         ShortcutLaunchOutcome::Launched { .. }
     ));
 
+    // Toggle per-clone auto_start_windows (runs on Windows startup without unlocking Vault)
+    let rec_on = ctrl
+        .update_app_startup_options(&aid, None, Some(true))
+        .expect("enable auto_start_windows");
+    assert!(rec_on.auto_start_windows);
+    let rec_off = ctrl
+        .update_app_startup_options(&aid, None, Some(false))
+        .expect("disable auto_start_windows");
+    assert!(!rec_off.auto_start_windows);
+
     // Removing app cleans up app_locks.json
     ctrl.remove_vault_app(&aid, true).unwrap();
     assert_eq!(ctrl.get_app_lock_config(&aid).mode, AppLockMode::None);
@@ -399,7 +409,7 @@ fn test_cli_parsing_and_sanitize_and_windows_hello_probe() {
 
     // Brand identity, version & i18n check
     assert_eq!(APP_NAME, "Multi Verse RS");
-    assert_eq!(APP_VERSION, "2.1.7");
+    assert_eq!(APP_VERSION, "2.1.8");
     assert_eq!(Lang::Vi.t("Mở", "Open"), "Mở");
     assert_eq!(Lang::En.t("Mở", "Open"), "Open");
     assert_eq!(Lang::Vi.toggled(), Lang::En);

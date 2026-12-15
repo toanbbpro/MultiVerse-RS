@@ -562,6 +562,9 @@ impl SandboxAppManager {
             row.auto_launch_on_open = v;
         }
         if let Some(v) = auto_start_windows {
+            if v && row.exe_path.trim().is_empty() {
+                return Err("Ứng dụng chưa được gắn tệp .exe để chạy cùng Windows.".into());
+            }
             row.auto_start_windows = v;
             let exe = row.exe_path.clone();
             self.sync_windows_startup(app_id, &exe, v);
