@@ -40,14 +40,14 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased font-sans selection:bg-blue-600 selection:text-white">
+<body class="bg-slate-50 text-slate-800 antialiased font-sans overflow-x-hidden selection:bg-blue-600 selection:text-white">
 
   <!-- Fixed Header -->
   <header class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
-    <div class="max-w-6xl mx-auto px-6 h-16 flex justify-between items-center">
-      <a href="index.html" class="group text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-        <img src="favicon.png" alt="Multi Verse RS" class="w-8 h-8 rounded-lg object-contain transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
-        <span class="text-blue-600">Multi Verse <span class="text-slate-900">RS</span></span>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center gap-2">
+      <a href="index.html" class="group text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <img src="favicon.png" alt="Multi Verse RS" class="w-8 h-8 rounded-lg object-contain flex-shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
+        <span class="text-blue-600 truncate">Multi Verse <span class="text-slate-900">RS</span></span>
       </a>
 
       <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600">
@@ -101,13 +101,13 @@
   </section>
 
   <!-- ================= INTERACTIVE VIDEO WALKTHROUGH PLAYER ================= -->
-  <section id="video-walkthrough" class="max-w-5xl mx-auto px-6 pt-12 pb-6">
+  <section id="video-walkthrough" class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-4 sm:pb-6">
     <div class="bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
       <!-- Top Player Header -->
       <div class="px-4 sm:px-5 py-3 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-white font-semibold text-xs sm:text-sm">Video Mô Phỏng Thao Tác Thực Tế (Interactive Walkthrough)</span>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+          <span class="text-white font-semibold text-xs sm:text-sm">Video Mô Phỏng Thao Tác Thực Tế</span>
         </div>
         <div class="flex items-center gap-2">
           <button id="btn-prev-scene" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition" title="Cảnh trước">
@@ -122,25 +122,25 @@
         </div>
       </div>
 
-      <!-- Stage -->
-      <div class="relative bg-slate-950 p-3 sm:p-5 flex justify-center">
+      <!-- Stage (caption sits cleanly below image so mobile view never covers UI) -->
+      <div class="relative bg-slate-950 p-3 sm:p-5 flex flex-col items-center gap-3">
         <div class="relative w-full max-w-[820px] rounded-xl overflow-hidden border border-slate-800 shadow-lg">
           <img id="demo-img" src="assets/shot-lock.png" alt="Demo Multi Verse RS" class="w-full h-auto block select-none" />
 
           <!-- Animated Pointer & Click Ripple -->
           <div id="demo-cursor" class="pointer-events-none absolute z-30" style="left: 50%; top: 68%;">
-            <span class="click-ripple absolute left-0 top-0 w-9 h-9 rounded-full border-2 border-blue-400 bg-blue-500/25"></span>
-            <i class="fa-solid fa-arrow-pointer text-white text-xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"></i>
+            <span class="click-ripple absolute left-0 top-0 w-6 h-6 sm:w-9 sm:h-9 rounded-full border-2 border-blue-400 bg-blue-500/25"></span>
+            <i class="fa-solid fa-arrow-pointer text-white text-sm sm:text-xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"></i>
           </div>
+        </div>
 
-          <!-- Step Overlay Badge -->
-          <div class="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 z-20 bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <span id="scene-step-tag" class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Bước 1 / 5</span>
-              <p id="scene-caption" class="text-white text-xs sm:text-sm font-medium mt-0.5">Thiết lập mã PIN bảo vệ Vault (tối thiểu 4 ký tự) hoặc mở khóa bằng Windows Hello.</p>
-            </div>
-            <span id="scene-duration" class="text-[11px] text-slate-400 font-mono whitespace-nowrap">00:00 / 00:25</span>
+        <!-- Step Caption Bar -->
+        <div class="w-full max-w-[820px] bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3">
+          <div class="min-w-0">
+            <span id="scene-step-tag" class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Bước 1 / 5</span>
+            <p id="scene-caption" class="text-white text-xs sm:text-sm font-medium mt-0.5 leading-relaxed">Thiết lập mã PIN bảo vệ Vault (tối thiểu 4 ký tự) hoặc mở khóa bằng Windows Hello.</p>
           </div>
+          <span id="scene-duration" class="text-[11px] text-slate-400 font-mono whitespace-nowrap">00:00 / 00:25</span>
         </div>
       </div>
 
@@ -157,7 +157,7 @@
   </section>
 
   <!-- ================= DETAILED WRITTEN GUIDE ================= -->
-  <main class="max-w-5xl mx-auto px-6 py-8 space-y-10">
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-10">
 
     <!-- Step 1 -->
     <article id="step-1" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-8 scroll-mt-20">
@@ -361,7 +361,7 @@
         <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
           <i class="fa-solid fa-terminal text-blue-600"></i> Tham số dòng lệnh (CLI)
         </h3>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto -mx-2 px-2">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
@@ -371,19 +371,19 @@
             </thead>
             <tbody class="divide-y divide-slate-100 text-slate-700">
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --launch-app "&lt;app_id&gt;"</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --launch-app "&lt;app_id&gt;"</td>
                 <td class="py-2">Mở thẳng một bản clone (có kiểm tra khóa PIN / Windows Hello nếu bật).</td>
               </tr>
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --minimized</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --minimized</td>
                 <td class="py-2">Khởi chạy app ở trạng thái thu nhỏ xuống thanh tác vụ (Taskbar).</td>
               </tr>
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --runtime-dir "&lt;dir&gt;"</td>
-                <td class="py-2">Chỉ định thư mục lưu dữ liệu tùy chỉnh thay cho mặc định <code class="font-mono">%LOCALAPPDATA%\SecureVault</code>.</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --runtime-dir "&lt;dir&gt;"</td>
+                <td class="py-2">Chỉ định thư mục lưu dữ liệu tùy chỉnh thay cho mặc định <code class="font-mono break-all">%LOCALAPPDATA%\SecureVault</code>.</td>
               </tr>
               <tr>
-                <td class="py-2 pr-4 font-mono text-xs text-blue-700">"Multi Verse RS.exe" --embed-icon "&lt;app.exe&gt;" "&lt;icon.ico&gt;"</td>
+                <td class="py-2 pr-4 font-mono text-xs text-blue-700 break-words">"Multi Verse RS.exe" --embed-icon "&lt;app.exe&gt;" "&lt;icon.ico&gt;"</td>
                 <td class="py-2">Nhúng trực tiếp tệp <code class="font-mono">.ico</code> vào tài nguyên PE của tệp <code class="font-mono">.exe</code>.</td>
               </tr>
             </tbody>
