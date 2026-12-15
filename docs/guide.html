@@ -203,18 +203,18 @@
         <div class="grid sm:grid-cols-2 gap-4">
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <i class="fa-solid fa-magnifying-glass text-blue-600"></i> Cách A: Chọn từ ứng dụng cài sẵn trên máy
+              <i class="fa-solid fa-magnifying-glass text-blue-600"></i> Cách A: Gõ tên app cài sẵn trên máy
             </h3>
             <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
-              Gõ tên phần mềm (ví dụ <em>Zalo</em>, <em>Telegram</em>...) vào ô <strong>Lọc theo tên phần mềm hoặc nhà phát hành</strong>, bấm vào biểu tượng app để tự điền đường dẫn <code class="font-mono">.exe</code>, đặt tên riêng (VD: <em>Zalo Công Việc</em>) rồi bấm <strong>+ Thêm phần mềm</strong>.
+              Ngay trong khung <strong>Thêm phần mềm clone</strong>, gõ tên phần mềm (ví dụ <em>Zalo</em>, <em>Chrome</em>...) vào ô nhập đầu tiên. Danh sách app tìm thấy sẽ hiện ngay bên dưới — bấm vào biểu tượng app để tự điền đường dẫn <code class="font-mono">.exe</code>, đặt tên bản clone (VD: <em>Zalo Công Việc</em>) rồi bấm <strong>+ Thêm phần mềm</strong>.
             </p>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <i class="fa-solid fa-folder-open text-emerald-600"></i> Cách B: Chọn tệp .exe / .msi thủ công
+              <i class="fa-solid fa-folder-open text-emerald-600"></i> Cách B: Chọn hoặc dán tệp .exe / .msi
             </h3>
             <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
-              Bấm <strong>Chọn tệp .exe / .msi...</strong> (hoặc dán đường dẫn), nhập tên hiển thị, chọn chế độ phù hợp bên dưới và bấm <strong>+ Thêm phần mềm</strong>.
+              Bấm <strong>Chọn tệp...</strong> (hoặc dán đường dẫn <code class="font-mono">.exe / .msi</code>), nhập tên hiển thị bản clone và bấm <strong>+ Thêm phần mềm</strong>. Nếu cần chỉnh chế độ cài đặt hoặc cài tự động, bấm nút <strong>Tùy chọn</strong> ngay cạnh đó.
             </p>
           </div>
         </div>
@@ -278,6 +278,10 @@
             <li class="flex items-start gap-2">
               <i class="fa-solid fa-image text-indigo-600 mt-1"></i>
               <span><strong>Đổi icon:</strong> Chọn ảnh <code class="font-mono">.png, .jpg, .svg, .webp, .ico</code> để phân biệt từng tài khoản. App tự chuyển sang <code class="font-mono">.ico</code> đa kích thước và đồng bộ sang shortcut Desktop (nếu chọn file <code class="font-mono">.ico</code> sẽ nhúng trực tiếp vào <code class="font-mono">.exe</code>).</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-power-off text-emerald-600 mt-1"></i>
+              <span><strong>Chạy khi khởi động máy:</strong> Tick ô này để Windows tự khởi chạy bản clone ngay khi bật máy — <strong>không cần mở Multi Verse RS hay nhập pass Vault</strong>.</span>
             </li>
             <li class="flex items-start gap-2">
               <i class="fa-solid fa-pen text-slate-600 mt-1"></i>
@@ -449,18 +453,18 @@
           step: 'Bước 2 / 5',
           title: 'Thêm ứng dụng Clone',
           img: 'assets/shot-apps.png',
-          caption: 'Chọn ứng dụng có sẵn trên máy hoặc tệp .exe/.msi, đặt tên và bấm "+ Thêm phần mềm".',
+          caption: 'Gõ tên app trên máy hoặc chọn tệp .exe/.msi, đặt tên bản clone rồi bấm "+ Thêm phần mềm".',
           cursorX: '88%',
           cursorY: '25%',
           durationMs: 5000
         },
         {
           step: 'Bước 3 / 5',
-          title: 'Shortcut Desktop & Khóa riêng',
+          title: 'Shortcut, Khóa & Tự khởi động',
           img: 'assets/shot-apps.png',
-          caption: 'Bấm "Ra Desktop" tạo shortcut 1-click, hoặc "Khóa riêng" để cài PIN/Windows Hello cho clone.',
-          cursorX: '49%',
-          cursorY: '65%',
+          caption: 'Tick "Chạy khi khởi động máy" (không cần mở pass MV), bấm "Ra Desktop" hoặc "Khóa riêng".',
+          cursorX: '18%',
+          cursorY: '50%',
           durationMs: 5500
         },
         {
