@@ -219,6 +219,68 @@ pub fn launch_clone_from_shortcut(runtime_dir: &Path, app_id: &str) -> ShortcutL
     )
 }
 
+/// Returns `true` when this binary is invoked under the filename `ZaloCap.exe`
+/// inside a Zalo clone's shadow directory.
+pub fn is_zalocap_stub_invocation() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case("zalocap.exe")))
+        .unwrap_or(false)
+}
+
+/// Quietly stays alive until the parent `Zalo.exe` process exits, preventing
+/// secondary Zalo clones from respawning `ZaloCap.exe` in a tight loop when
+/// the primary Zalo instance already holds `ZaloCap`'s single-instance lock.
+pub fn run_zalocap_stub() {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+            TH32CS_SNAPPROCESS,
+        };
+        use windows::Win32::System::Threading::{
+            OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
+        };
+        use windows::Win32::UI::WindowsAndMessaging::{PeekMessageW, MSG, PM_NOREMOVE};
+
+        unsafe {
+            // Clear Windows' background-loading cursor (IDC_APPSTARTING) immediately.
+            let mut msg = MSG::default();
+            let _ = PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE);
+
+            let my_pid = std::process::id();
+            let mut parent_pid: Option<u32> = None;
+
+            if let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+                let mut entry = PROCESSENTRY32W {
+                    dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+                    ..Default::default()
+                };
+                if Process32FirstW(snapshot, &mut entry).is_ok() {
+                    loop {
+                        if entry.th32ProcessID == my_pid {
+                            parent_pid = Some(entry.th32ParentProcessID);
+                            break;
+                        }
+                        if Process32NextW(snapshot, &mut entry).is_err() {
+                            break;
+                        }
+                    }
+                }
+                let _ = CloseHandle(snapshot);
+            }
+
+            if let Some(ppid) = parent_pid {
+                if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, ppid) {
+                    let _ = WaitForSingleObject(handle, INFINITE);
+                    let _ = CloseHandle(handle);
+                }
+            }
+        }
+    }
+}
+
 /// Shows a native Windows error dialog when headless shortcut launch fails.
 pub fn show_native_error_box(title: &str, message: &str) {
     #[cfg(windows)]

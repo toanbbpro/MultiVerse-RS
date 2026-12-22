@@ -548,6 +548,21 @@ impl SecureVaultController {
         );
     }
 
+    pub fn load_onboarding_seen(&self) -> bool {
+        let p = self.runtime_dir.join("ui_onboarding_seen.txt");
+        if let Ok(raw) = fs::read_to_string(p) {
+            return matches!(raw.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes");
+        }
+        false
+    }
+
+    pub fn save_onboarding_seen(&self, seen: bool) {
+        let _ = fs::write(
+            self.runtime_dir.join("ui_onboarding_seen.txt"),
+            if seen { "1" } else { "0" },
+        );
+    }
+
     pub fn is_windows_startup_enabled(&self) -> bool {
         #[cfg(windows)]
         {

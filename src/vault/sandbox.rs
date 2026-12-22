@@ -205,7 +205,22 @@ impl SandboxAppManager {
             let _ = fs::create_dir_all(d);
         }
 
-        let mut map: HashMap<String, String> = env::vars().collect();
+        const OVERRIDE_KEYS: &[&str] = &[
+            "APPDATA",
+            "LOCALAPPDATA",
+            "USERPROFILE",
+            "HOME",
+            "TEMP",
+            "TMP",
+            "SECUREVAULT_SANDBOX",
+            "SECUREVAULT_APP_ID",
+        ];
+
+        // Windows env keys are case-insensitive; remove any case variant before inserting
+        // so `CreateProcessW` never receives duplicate keys (e.g. `Temp` + `TEMP`).
+        let mut map: HashMap<String, String> = env::vars()
+            .filter(|(k, _)| !OVERRIDE_KEYS.iter().any(|ov| k.eq_ignore_ascii_case(ov)))
+            .collect();
         map.insert("APPDATA".into(), roaming.to_string_lossy().to_string());
         map.insert("LOCALAPPDATA".into(), local.to_string_lossy().to_string());
         map.insert(
@@ -218,6 +233,111 @@ impl SandboxAppManager {
         map.insert("SECUREVAULT_SANDBOX".into(), "1".into());
         map.insert("SECUREVAULT_APP_ID".into(), app_id.to_string());
         map
+    }
+
+    fn is_zalo_exe(exe_path: &Path) -> bool {
+        exe_path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .map(|s| s.eq_ignore_ascii_case("zalo.exe"))
+            .unwrap_or(false)
+    }
+
+    fn sync_file_link_or_copy(src: &Path, dst: &Path) -> Result<(), String> {
+        if let Ok(src_meta) = fs::metadata(src) {
+            if let Ok(dst_meta) = fs::metadata(dst) {
+                let same_len = src_meta.len() == dst_meta.len();
+                let same_mtime = match (src_meta.modified(), dst_meta.modified()) {
+                    (Ok(a), Ok(b)) => a == b,
+                    _ => false,
+                };
+                if same_len && same_mtime {
+                    return Ok(());
+                }
+                // File changed; if locked by an already-running clone, keep the existing file.
+                if fs::remove_file(dst).is_err() {
+                    return Ok(());
+                }
+            }
+        }
+        if let Some(parent) = dst.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        if fs::hard_link(src, dst).is_ok() {
+            return Ok(());
+        }
+        fs::copy(src, dst)
+            .map(|_| ())
+            .map_err(|e| format!("Không thể đồng bộ tệp {}: {}", dst.display(), e))
+    }
+
+    /// Creates/syncs a lightweight hardlink shadow of Zalo's install folder under the clone's
+    /// profile and replaces `ZaloCap.exe` with Multi Verse RS itself (acting as a quiet idle stub).
+    /// This prevents secondary Zalo instances from respawning `ZaloCap.exe` in a loop when
+    /// primary Zalo already owns `ZaloCap`'s single-instance lock.
+    fn prepare_zalo_shadow_exe(&self, app_id: &str, exe_path: &Path) -> Result<PathBuf, String> {
+        let Some(source_root) = exe_path.parent() else {
+            return Ok(exe_path.to_path_buf());
+        };
+        let Some(exe_name) = exe_path.file_name() else {
+            return Ok(exe_path.to_path_buf());
+        };
+        let stub_exe = env::current_exe()
+            .map(strip_extended_length_prefix)
+            .map_err(|e| format!("Không thể xác định tệp thực thi Multi Verse RS: {}", e))?;
+
+        let shadow_root = self.profiles_dir.join(app_id).join("zalo_shadow");
+        if source_root == shadow_root {
+            return Ok(exe_path.to_path_buf());
+        }
+        fs::create_dir_all(&shadow_root).map_err(|e| e.to_string())?;
+
+        // Clean up stale top-level entries (e.g. old `Zalo-x.x.x` folders after Zalo updates).
+        if let Ok(entries) = fs::read_dir(&shadow_root) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                if !source_root.join(&name).exists() {
+                    let p = entry.path();
+                    if p.is_dir() {
+                        let _ = fs::remove_dir_all(p);
+                    } else {
+                        let _ = fs::remove_file(p);
+                    }
+                }
+            }
+        }
+
+        for entry in WalkDir::new(source_root).into_iter().flatten() {
+            let src_path = entry.path();
+            let Ok(rel) = src_path.strip_prefix(source_root) else {
+                continue;
+            };
+            if rel.as_os_str().is_empty() {
+                continue;
+            }
+            let dst_path = shadow_root.join(rel);
+            if entry.file_type().is_dir() {
+                let _ = fs::create_dir_all(&dst_path);
+            } else if entry.file_type().is_file() {
+                let is_zalocap = src_path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .map(|s| s.eq_ignore_ascii_case("zalocap.exe"))
+                    .unwrap_or(false);
+                if is_zalocap {
+                    Self::sync_file_link_or_copy(&stub_exe, &dst_path)?;
+                } else {
+                    Self::sync_file_link_or_copy(src_path, &dst_path)?;
+                }
+            }
+        }
+
+        let shadow_exe = shadow_root.join(exe_name);
+        if shadow_exe.is_file() {
+            Ok(shadow_exe)
+        } else {
+            Ok(exe_path.to_path_buf())
+        }
     }
 
     fn detect_mode(binary_path: &Path, requested_mode: &str) -> String {
@@ -612,10 +732,16 @@ impl SandboxAppManager {
 
         let env_map = self.build_isolated_env(app_id);
         let extra_args = split_windows_args(&entry.args);
+        let launch_exe = if Self::is_zalo_exe(&exe_path) {
+            self.prepare_zalo_shadow_exe(app_id, &exe_path)
+                .unwrap_or_else(|_| exe_path.clone())
+        } else {
+            exe_path.clone()
+        };
 
-        let mut cmd = Command::new(&exe_path);
+        let mut cmd = Command::new(&launch_exe);
         cmd.args(&extra_args).env_clear().envs(&env_map);
-        if let Some(parent) = exe_path.parent() {
+        if let Some(parent) = launch_exe.parent() {
             cmd.current_dir(parent);
         }
 
@@ -628,7 +754,7 @@ impl SandboxAppManager {
 
         let child = cmd
             .spawn()
-            .map_err(|e| format!("Không thể khởi chạy {}: {}", exe_path.display(), e))?;
+            .map_err(|e| format!("Không thể khởi chạy {}: {}", launch_exe.display(), e))?;
         let pid = child.id();
         self.active_procs.insert(app_id.to_string(), child);
 
@@ -812,4 +938,81 @@ fn split_windows_args(raw: &str) -> Vec<String> {
         args.push(cur);
     }
     args
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn build_isolated_env_has_no_case_insensitive_duplicate_overrides() {
+        let tmp = tempdir().unwrap();
+        let mgr = SandboxAppManager::new(tmp.path());
+        let env_map = mgr.build_isolated_env("zalo_test");
+
+        for target in [
+            "APPDATA",
+            "LOCALAPPDATA",
+            "USERPROFILE",
+            "HOME",
+            "TEMP",
+            "TMP",
+            "SECUREVAULT_SANDBOX",
+            "SECUREVAULT_APP_ID",
+        ] {
+            let matches: Vec<&String> = env_map
+                .keys()
+                .filter(|k| k.eq_ignore_ascii_case(target))
+                .collect();
+            assert_eq!(
+                matches.len(),
+                1,
+                "Expected exactly one key matching {} (case-insensitive), got {:?}",
+                target,
+                matches
+            );
+            assert_eq!(matches[0], target);
+        }
+    }
+
+    #[test]
+    fn prepare_zalo_shadow_replaces_zalocap_and_cleans_stale_entries() {
+        let tmp = tempdir().unwrap();
+        let apps_root = tmp.path().join("apps");
+        let zalo_dir = tmp.path().join("Zalo");
+        let capture_dir = zalo_dir.join("Zalo-25.1.1").join("plugins").join("capture");
+        fs::create_dir_all(&capture_dir).unwrap();
+
+        let zalo_exe = zalo_dir.join("Zalo.exe");
+        let real_zalocap = capture_dir.join("ZaloCap.exe");
+        let other_dll = capture_dir.join("helper.dll");
+        fs::write(&zalo_exe, b"zalo-main-binary").unwrap();
+        fs::write(&real_zalocap, b"real-zalocap-binary").unwrap();
+        fs::write(&other_dll, b"helper-dll-bytes").unwrap();
+
+        let mgr = SandboxAppManager::new(&apps_root);
+        assert!(SandboxAppManager::is_zalo_exe(&zalo_exe));
+
+        let shadow_exe = mgr.prepare_zalo_shadow_exe("zalo", &zalo_exe).unwrap();
+        let shadow_root = shadow_exe.parent().unwrap();
+        assert_eq!(shadow_exe, shadow_root.join("Zalo.exe"));
+        assert_eq!(fs::read(&shadow_exe).unwrap(), b"zalo-main-binary");
+        assert_eq!(
+            fs::read(shadow_root.join("Zalo-25.1.1/plugins/capture/helper.dll")).unwrap(),
+            b"helper-dll-bytes"
+        );
+
+        let shadow_zalocap = shadow_root.join("Zalo-25.1.1/plugins/capture/ZaloCap.exe");
+        assert!(shadow_zalocap.is_file());
+        assert_ne!(fs::read(&shadow_zalocap).unwrap(), b"real-zalocap-binary");
+        assert_eq!(fs::read(&real_zalocap).unwrap(), b"real-zalocap-binary");
+
+        // Stale top-level version directory should be cleaned up on re-sync.
+        let stale_dir = shadow_root.join("Zalo-24.0.0");
+        fs::create_dir_all(&stale_dir).unwrap();
+        fs::write(stale_dir.join("old.bin"), b"old").unwrap();
+        let _ = mgr.prepare_zalo_shadow_exe("zalo", &zalo_exe).unwrap();
+        assert!(!stale_dir.exists());
+    }
 }

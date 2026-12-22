@@ -3,7 +3,7 @@ use crate::controller::SecureVaultController;
 use crate::i18n::Lang;
 use crate::ui::dialogs::{
     show_centered_modal, AlertDialogState, ChangePinState, CloneLockDialogState, ForgotPinState,
-    InAppUnlockState, RemoveAppConfirmState, RenameAppState,
+    InAppUnlockState, OnboardingGuideState, RemoveAppConfirmState, RenameAppState,
 };
 use crate::ui::icons::IconCache;
 use crate::ui::theme::{apply_egui_visuals, ThemeMode, ThemePalette};
@@ -93,6 +93,7 @@ pub struct MultiVerseApp {
     clone_lock_modal: CloneLockDialogState,
     in_app_unlock: InAppUnlockState,
     remove_confirm: RemoveAppConfirmState,
+    onboarding: OnboardingGuideState,
     alert: AlertDialogState,
 }
 
@@ -153,6 +154,7 @@ impl MultiVerseApp {
             clone_lock_modal: CloneLockDialogState::default(),
             in_app_unlock: InAppUnlockState::default(),
             remove_confirm: RemoveAppConfirmState::default(),
+            onboarding: OnboardingGuideState::default(),
             alert: AlertDialogState::default(),
         };
         app.start_update_check(false);
@@ -358,6 +360,23 @@ impl MultiVerseApp {
         if self.installed_apps.is_empty() {
             self.start_installed_apps_scan(false);
         }
+        if !self.controller.load_onboarding_seen() {
+            self.onboarding.start();
+            self.active_tab = MainTab::Apps;
+        }
+    }
+
+    fn sync_tab_for_onboarding_step(&mut self) {
+        self.active_tab = match self.onboarding.step {
+            0 | 1 => MainTab::Apps,
+            2 => MainTab::Security,
+            _ => MainTab::Settings,
+        };
+    }
+
+    fn finish_onboarding(&mut self) {
+        self.onboarding.open = false;
+        self.controller.save_onboarding_seen(true);
     }
 
     fn attempt_launch_clone(&mut self, app: &VaultAppView) {
@@ -449,9 +468,9 @@ impl MultiVerseApp {
             }))
             .show(ctx, |ui| {
                 let right_controls_w = if self.update_available.is_some() {
-                    264.0
+                    302.0
                 } else {
-                    174.0
+                    212.0
                 };
                 ui.horizontal(|ui| {
                     let drag_width = (ui.available_width() - right_controls_w).max(120.0);
@@ -569,6 +588,34 @@ impl MultiVerseApp {
                             .clicked()
                         {
                             self.set_lang(l.toggled());
+                        }
+
+                        // Quick "?" button to open Onboarding Guide anytime when unlocked
+                        if self.controller.is_unlocked() {
+                            let help_btn = ui
+                                .add(
+                                    Button::new(
+                                        RichText::new("?")
+                                            .size(12.5)
+                                            .strong()
+                                            .color(p.text_primary),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                    .corner_radius(CornerRadius::same(7))
+                                    .min_size(Vec2::new(30.0, 28.0)),
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand);
+                            if help_btn
+                                .on_hover_text(l.t(
+                                    "Xem hướng dẫn sử dụng nhanh",
+                                    "Open Quick Start Guide",
+                                ))
+                                .clicked()
+                            {
+                                self.onboarding.start();
+                                self.sync_tab_for_onboarding_step();
+                            }
                         }
 
                         // Subtle Update available badge in title bar (vector icon, no emoji)
@@ -2635,6 +2682,28 @@ impl MultiVerseApp {
                                     let _ = info;
                                 }
                             }
+
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t(
+                                            "Xem lại hướng dẫn",
+                                            "Replay Quick Guide",
+                                        ))
+                                        .size(12.5)
+                                        .color(p.btn_accent_text),
+                                    )
+                                    .fill(p.btn_accent_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_accent_border))
+                                    .corner_radius(CornerRadius::same(9))
+                                    .min_size(Vec2::new(148.0, 33.0)),
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                self.onboarding.start();
+                                self.sync_tab_for_onboarding_step();
+                            }
                         });
                     });
 
@@ -3518,6 +3587,281 @@ impl MultiVerseApp {
                 }
             } else {
                 self.update_modal_open = false;
+            }
+        }
+
+        // 7b. First-time Onboarding Guide (shown after unlock, and after Recovery Code alert closes)
+        if self.onboarding.open && !self.alert.open && self.controller.is_unlocked() {
+            let step = self.onboarding.step.min(OnboardingGuideState::TOTAL_STEPS - 1);
+            let is_last = step + 1 >= OnboardingGuideState::TOTAL_STEPS;
+            let (left_key, right_key, enter_key) = ctx.input(|i| {
+                (
+                    i.key_pressed(egui::Key::ArrowLeft),
+                    i.key_pressed(egui::Key::ArrowRight),
+                    i.key_pressed(egui::Key::Enter),
+                )
+            });
+
+            let mut finish_now = esc_pressed;
+            let mut next_step: Option<usize> = None;
+            if left_key && step > 0 {
+                next_step = Some(step - 1);
+            } else if right_key || enter_key {
+                if is_last {
+                    finish_now = true;
+                } else {
+                    next_step = Some(step + 1);
+                }
+            }
+
+            let (step_title, step_subtitle, bullets): (&str, &str, &[&str]) = match step {
+                0 => (
+                    l.t("Chào mừng đến với Multi Verse RS", "Welcome to Multi Verse RS"),
+                    l.t(
+                        "Chạy nhiều tài khoản song song của cùng một phần mềm Windows với dữ liệu cô lập hoàn toàn.",
+                        "Run multiple independent accounts of the same Windows app with fully isolated profiles.",
+                    ),
+                    if matches!(l, Lang::Vi) {
+                        &[
+                            "Mỗi bản clone có thư mục AppData, LocalAppData và Temp riêng — không đụng dữ liệu với bản gốc.",
+                            "Hỗ trợ đặc biệt cho Zalo PC (tự cô lập tiến trình chụp màn hình ZaloCap để không bị xoay chuột loading).",
+                            "Bấm nút VI / EN trên thanh tiêu đề bất cứ lúc nào để chuyển đổi ngôn ngữ.",
+                        ]
+                    } else {
+                        &[
+                            "Each clone gets its own AppData, LocalAppData, and Temp folders — completely isolated from the original app.",
+                            "Built-in Zalo PC compatibility (isolates ZaloCap helper so secondary Zalo instances never loop).",
+                            "Click the VI / EN button in the title bar anytime to switch languages.",
+                        ]
+                    },
+                ),
+                1 => (
+                    l.t("Thêm & mở ứng dụng Clone", "Add & Launch Clone Apps"),
+                    l.t(
+                        "Tạo bản sao độc lập chỉ trong vài giây ngay tại tab Ứng dụng.",
+                        "Create isolated app clones in seconds from the Apps tab.",
+                    ),
+                    if matches!(l, Lang::Vi) {
+                        &[
+                            "Chọn nhanh phần mềm từ danh sách đã cài trên máy, hoặc bấm chọn trực tiếp tệp .exe / bộ cài.",
+                            "Đặt tên dễ phân biệt (vd: Zalo Công việc, Zalo Phụ) rồi bấm Thêm và bấm Mở để khởi chạy.",
+                            "Dùng nút Tạo Shortcut Desktop để mở thẳng clone từ màn hình chính mà không cần mở cửa sổ này.",
+                        ]
+                    } else {
+                        &[
+                            "Pick an app from the installed apps scanner, or browse directly for any .exe / installer.",
+                            "Give each clone a distinct name (e.g., Work Zalo, Personal Zalo), add it, and click Launch.",
+                            "Create a Desktop Shortcut to open a clone directly without opening the main window.",
+                        ]
+                    },
+                ),
+                2 => (
+                    l.t("Khóa riêng từng Clone & Bảo mật Vault", "Per-Clone Lock & Vault Security"),
+                    l.t(
+                        "Bảo vệ từng tài khoản phụ bằng mã PIN hoặc Windows Hello.",
+                        "Protect individual clones with a PIN or native Windows Hello.",
+                    ),
+                    if matches!(l, Lang::Vi) {
+                        &[
+                            "Bấm nút Khóa trên từng thẻ ứng dụng để bật khóa bằng PIN riêng, PIN Vault hoặc vân tay / khuôn mặt Windows Hello.",
+                            "Trong tab Bảo mật, bạn có thể đổi mã PIN chính và lưu mã dự phòng (Recovery Code) phòng khi quên PIN.",
+                            "Hỗ trợ mã hóa tệp tin nhạy cảm và sao lưu dữ liệu Vault an toàn.",
+                        ]
+                    } else {
+                        &[
+                            "Click the Lock button on any clone card to require a custom PIN, Vault PIN, or Windows Hello.",
+                            "In the Security tab, change your master PIN and manage your Recovery Code.",
+                            "Encrypt sensitive files and back up your Vault data safely.",
+                        ]
+                    },
+                ),
+                _ => (
+                    l.t("Giao diện, Khởi động & Cập nhật", "Appearance, Startup & Updates"),
+                    l.t(
+                        "Tùy biến trải nghiệm theo thói quen sử dụng của bạn trong tab Cài đặt.",
+                        "Tailor the app to your workflow from the Settings tab.",
+                    ),
+                    if matches!(l, Lang::Vi) {
+                        &[
+                            "Chọn 3 giao diện Sáng, Tối hoặc Blur Glass (hỗ trợ chọn ảnh nền tùy chỉnh).",
+                            "Bật Khởi động cùng Windows và Khởi động ẩn để các clone tự sẵn sàng khi bật máy.",
+                            "Bạn có thể mở lại hướng dẫn này bất cứ lúc nào qua nút ? trên thanh tiêu đề hoặc trong Cài đặt.",
+                        ]
+                    } else {
+                        &[
+                            "Switch between Light, Dark, and Blur Glass themes (with custom wallpaper support).",
+                            "Enable Start with Windows and Start minimized so your clones are ready right on boot.",
+                            "Re-open this guide anytime using the ? button in the title bar or from Settings.",
+                        ]
+                    },
+                ),
+            };
+
+            let modal_title = format!(
+                "{} ({}/{})",
+                l.t("Hướng dẫn nhanh", "Quick Start Guide"),
+                step + 1,
+                OnboardingGuideState::TOTAL_STEPS
+            );
+            show_centered_modal(ctx, "modal_onboarding_guide", &modal_title, 480.0, p, |ui| {
+                // Clickable step indicator bar
+                ui.horizontal(|ui| {
+                    for idx in 0..OnboardingGuideState::TOTAL_STEPS {
+                        let active = idx == step;
+                        let done = idx < step;
+                        let (fill, border, txt_col) = if active {
+                            (p.primary_bg, p.primary_border, Color32::WHITE)
+                        } else if done {
+                            (p.chip_ok_bg, p.chip_ok_border, p.chip_ok_text)
+                        } else {
+                            (p.btn_sec_bg, p.btn_sec_border, p.text_muted)
+                        };
+                        if ui
+                            .add(
+                                Button::new(
+                                    RichText::new(format!("{}", idx + 1))
+                                        .size(11.5)
+                                        .strong()
+                                        .color(txt_col),
+                                )
+                                .fill(fill)
+                                .stroke(Stroke::new(1.0_f32, border))
+                                .corner_radius(CornerRadius::same(12))
+                                .min_size(Vec2::new(26.0, 24.0)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .clicked()
+                        {
+                            next_step = Some(idx);
+                        }
+                    }
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(step_title)
+                            .size(14.5)
+                            .strong()
+                            .color(p.text_primary),
+                    );
+                });
+
+                ui.add_space(8.0);
+                ui.label(
+                    RichText::new(step_subtitle)
+                        .size(12.5)
+                        .color(p.text_muted),
+                );
+                ui.add_space(10.0);
+
+                Frame::new()
+                    .fill(p.input_bg)
+                    .stroke(Stroke::new(1.0_f32, p.input_border))
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::same(12))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        for (i, line) in bullets.iter().enumerate() {
+                            if i > 0 {
+                                ui.add_space(7.0);
+                            }
+                            ui.horizontal_top(|ui| {
+                                ui.label(
+                                    RichText::new("•")
+                                        .size(13.0)
+                                        .strong()
+                                        .color(p.btn_accent_text),
+                                );
+                                ui.label(
+                                    RichText::new(*line)
+                                        .size(12.2)
+                                        .color(p.text_primary),
+                                );
+                            });
+                        }
+                    });
+
+                ui.add_space(14.0);
+                ui.horizontal(|ui| {
+                    if ui
+                        .add(
+                            Button::new(
+                                RichText::new(l.t("Bỏ qua", "Skip"))
+                                    .size(12.0)
+                                    .color(p.text_muted),
+                            )
+                            .fill(Color32::TRANSPARENT)
+                            .stroke(Stroke::NONE)
+                            .min_size(Vec2::new(62.0, 32.0)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
+                        finish_now = true;
+                    }
+
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        let primary_lbl = if is_last {
+                            l.t("Bắt đầu dùng", "Get Started")
+                        } else {
+                            l.t("Tiếp theo →", "Next →")
+                        };
+                        if ui
+                            .add(
+                                Button::new(
+                                    RichText::new(primary_lbl)
+                                        .size(12.5)
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(if is_last { p.success_bg } else { p.primary_bg })
+                                .stroke(Stroke::new(
+                                    1.0_f32,
+                                    if is_last {
+                                        p.success_border
+                                    } else {
+                                        p.primary_border
+                                    },
+                                ))
+                                .corner_radius(CornerRadius::same(8))
+                                .min_size(Vec2::new(112.0, 32.0)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .clicked()
+                        {
+                            if is_last {
+                                finish_now = true;
+                            } else {
+                                next_step = Some(step + 1);
+                            }
+                        }
+
+                        if step > 0 {
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new(l.t("← Quay lại", "← Back"))
+                                            .size(12.0)
+                                            .color(p.btn_sec_text),
+                                    )
+                                    .fill(p.btn_sec_bg)
+                                    .stroke(Stroke::new(1.0_f32, p.btn_sec_border))
+                                    .corner_radius(CornerRadius::same(8))
+                                    .min_size(Vec2::new(92.0, 32.0)),
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                next_step = Some(step - 1);
+                            }
+                        }
+                    });
+                });
+            });
+
+            if finish_now {
+                self.finish_onboarding();
+            } else if let Some(target_step) = next_step {
+                self.onboarding.step = target_step.min(OnboardingGuideState::TOTAL_STEPS - 1);
+                self.sync_tab_for_onboarding_step();
             }
         }
 

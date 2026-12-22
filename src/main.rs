@@ -11,6 +11,11 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 fn main() -> ExitCode {
+    if multi_verse_rs::is_zalocap_stub_invocation() {
+        multi_verse_rs::run_zalocap_stub();
+        return ExitCode::SUCCESS;
+    }
+
     let args: Vec<String> = env::args().collect();
     match parse_cli_args(&args) {
         CliAction::EmbedIcon { exe_path, ico_path } => {

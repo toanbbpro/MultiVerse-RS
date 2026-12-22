@@ -115,6 +115,21 @@ pub struct RemoveAppConfirmState {
 }
 
 #[derive(Debug, Default)]
+pub struct OnboardingGuideState {
+    pub open: bool,
+    pub step: usize,
+}
+
+impl OnboardingGuideState {
+    pub const TOTAL_STEPS: usize = 4;
+
+    pub fn start(&mut self) {
+        self.open = true;
+        self.step = 0;
+    }
+}
+
+#[derive(Debug, Default)]
 pub struct AlertDialogState {
     pub open: bool,
     pub title: String,
