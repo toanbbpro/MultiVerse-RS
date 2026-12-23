@@ -2,6 +2,7 @@ pub mod app_window;
 pub mod dialogs;
 pub mod icons;
 pub mod theme;
+pub mod tray;
 
 use crate::controller::SecureVaultController;
 use crate::ui::app_window::MultiVerseApp;
@@ -30,6 +31,10 @@ pub fn run_main_gui(
         .app_brand_icon_path()
         .and_then(|p| load_image_as_rgba(&p, 128))
         .or_else(|| load_image_bytes_as_rgba(EMBEDDED_APP_ICON_PNG, 128));
+    let tray_icon_rgba = controller
+        .app_brand_icon_path()
+        .and_then(|p| load_image_as_rgba(&p, 32))
+        .or_else(|| load_image_bytes_as_rgba(EMBEDDED_APP_ICON_PNG, 32));
     if let Some((w, h, rgba)) = icon_rgba {
         viewport = viewport.with_icon(Arc::new(egui::IconData {
             rgba,
@@ -44,6 +49,7 @@ pub fn run_main_gui(
         ..Default::default()
     };
 
+    let title_for_app = win_title.clone();
     eframe::run_native(
         &win_title,
         options,
@@ -52,6 +58,8 @@ pub fn run_main_gui(
             Ok(Box::new(MultiVerseApp::new(
                 controller,
                 &cc.egui_ctx,
+                title_for_app,
+                tray_icon_rgba,
                 start_minimized,
             )))
         }),

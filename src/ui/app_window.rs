@@ -7,6 +7,7 @@ use crate::ui::dialogs::{
 };
 use crate::ui::icons::IconCache;
 use crate::ui::theme::{apply_egui_visuals, ThemeMode, ThemePalette};
+use crate::ui::tray::{SystemTray, TrayEvent};
 use crate::updater::{self, UpdateInfo};
 use crate::vault::exe_scanner::InstalledAppInfo;
 use crate::vault::sandbox::VaultAppView;
@@ -73,8 +74,10 @@ pub struct MultiVerseApp {
     win_startup_enabled: bool,
     start_hidden_enabled: bool,
     // 0 = inactive, 1 = wait for eframe first-frame post_rendering set_visible(true),
-    // 2 = send Minimized(true), 3 = verify/retry once after OS processes it.
+    // 2 = hide completely to system tray, 3 = verify/retry once after OS processes it.
     start_minimized_stage: u8,
+    window_title: String,
+    tray: SystemTray,
     win_startup_status: String,
     backup_include_auth: bool,
     status_toast: Option<(String, std::time::Instant)>,
@@ -103,11 +106,20 @@ impl MultiVerseApp {
     pub fn new(
         controller: Arc<SecureVaultController>,
         ctx: &egui::Context,
+        window_title: String,
+        tray_icon_rgba: Option<(u32, u32, Vec<u8>)>,
         start_minimized: bool,
     ) -> Self {
         let saved_theme = ThemeMode::from_str_lossy(&controller.load_saved_theme());
         let saved_lang = controller.load_saved_lang();
         apply_egui_visuals(ctx, saved_theme);
+
+        let tray = SystemTray::spawn(
+            ctx.clone(),
+            saved_lang,
+            window_title.clone(),
+            tray_icon_rgba,
+        );
 
         let icons = IconCache::new(controller.bundle_dir.clone(), controller.runtime_dir.clone());
         let win_startup_enabled = controller.is_windows_startup_enabled();
@@ -140,6 +152,8 @@ impl MultiVerseApp {
             win_startup_enabled,
             start_hidden_enabled,
             start_minimized_stage: if start_minimized { 1 } else { 0 },
+            window_title,
+            tray,
             win_startup_status,
             backup_include_auth: false,
             status_toast: None,
@@ -182,6 +196,7 @@ impl MultiVerseApp {
     fn set_lang(&mut self, lang: Lang) {
         if self.lang != lang {
             self.lang = lang;
+            self.tray.set_lang(lang);
             self.controller.save_lang(lang);
             self.hello_status = self.controller.get_windows_hello_status(lang);
             self.win_startup_status = Self::default_startup_status(self.win_startup_enabled, lang);
@@ -2557,13 +2572,13 @@ impl MultiVerseApp {
                             .checkbox(
                                 &mut hidden,
                                 l.t(
-                                    "Khởi động ẩn cửa sổ chính (thu nhỏ xuống thanh tác vụ)",
-                                    "Start with main window hidden (minimized to taskbar)",
+                                    "Khởi động ẩn cửa sổ chính vào khay hệ thống (System Tray)",
+                                    "Start with main window hidden in System Tray",
                                 ),
                             )
                             .on_hover_text(l.t(
-                                "Tự động thu nhỏ cửa sổ chính xuống thanh tác vụ khi mở Multi Verse RS",
-                                "Automatically minimize the main window to the taskbar on startup",
+                                "Tự động ẩn hẳn cửa sổ chính vào biểu tượng khay hệ thống khi mở Multi Verse RS",
+                                "Automatically hide the main window to the System Tray on startup",
                             ))
                             .changed()
                         {
@@ -2577,13 +2592,13 @@ impl MultiVerseApp {
                             }
                             self.set_toast(if hidden {
                                 l.t(
-                                    "Đã bật khởi động ẩn cửa sổ chính.",
-                                    "Start minimized enabled.",
+                                    "Đã bật khởi động ẩn vào khay hệ thống.",
+                                    "Start hidden in System Tray enabled.",
                                 )
                             } else {
                                 l.t(
-                                    "Đã tắt khởi động ẩn cửa sổ chính.",
-                                    "Start minimized disabled.",
+                                    "Đã tắt khởi động ẩn vào khay hệ thống.",
+                                    "Start hidden in System Tray disabled.",
                                 )
                             });
                         }
@@ -3910,9 +3925,37 @@ impl MultiVerseApp {
 
 impl eframe::App for MultiVerseApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let mut pending_tray_action: Option<TrayEvent> = None;
+        while let Some(ev) = self.tray.try_recv() {
+            if ev == TrayEvent::Quit {
+                pending_tray_action = Some(TrayEvent::Quit);
+                break;
+            }
+            pending_tray_action = Some(ev);
+        }
+        if let Some(ev) = pending_tray_action {
+            match ev {
+                TrayEvent::Show => {
+                    self.start_minimized_stage = 0;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                }
+                TrayEvent::Hide => {
+                    self.start_minimized_stage = 0;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                    self.tray.hide_main_window(&self.window_title);
+                }
+                TrayEvent::Quit => {
+                    self.start_minimized_stage = 0;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+        }
+
         // eframe keeps the native window hidden until `post_rendering` after frame 0,
-        // where it calls `window.set_visible(true)` (which un-minimizes on Windows).
-        // Therefore, wait until after frame 0 before sending `ViewportCommand::Minimized(true)`.
+        // where it calls `window.set_visible(true)`. Wait until after frame 0 before
+        // hiding completely to the System Tray (`Visible(false)` + `SW_HIDE`).
         match self.start_minimized_stage {
             1 => {
                 self.start_minimized_stage = 2;
@@ -3920,13 +3963,15 @@ impl eframe::App for MultiVerseApp {
             }
             2 => {
                 self.start_minimized_stage = 3;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                self.tray.hide_main_window(&self.window_title);
                 ctx.request_repaint_after(std::time::Duration::from_millis(60));
             }
             3 => {
                 self.start_minimized_stage = 0;
-                if ctx.input(|i| i.viewport().minimized) != Some(true) {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                if self.tray.is_main_window_visible(&self.window_title) == Some(true) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                    self.tray.hide_main_window(&self.window_title);
                 }
             }
             _ => {}
