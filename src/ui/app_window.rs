@@ -72,7 +72,9 @@ pub struct MultiVerseApp {
     hello_status: WindowsHelloStatus,
     win_startup_enabled: bool,
     start_hidden_enabled: bool,
-    start_minimized_pending: bool,
+    // 0 = inactive, 1 = wait for eframe first-frame post_rendering set_visible(true),
+    // 2 = send Minimized(true), 3 = verify/retry once after OS processes it.
+    start_minimized_stage: u8,
     win_startup_status: String,
     backup_include_auth: bool,
     status_toast: Option<(String, std::time::Instant)>,
@@ -137,7 +139,7 @@ impl MultiVerseApp {
             hello_status,
             win_startup_enabled,
             start_hidden_enabled,
-            start_minimized_pending: start_minimized,
+            start_minimized_stage: if start_minimized { 1 } else { 0 },
             win_startup_status,
             backup_include_auth: false,
             status_toast: None,
@@ -3908,9 +3910,26 @@ impl MultiVerseApp {
 
 impl eframe::App for MultiVerseApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if self.start_minimized_pending {
-            self.start_minimized_pending = false;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        // eframe keeps the native window hidden until `post_rendering` after frame 0,
+        // where it calls `window.set_visible(true)` (which un-minimizes on Windows).
+        // Therefore, wait until after frame 0 before sending `ViewportCommand::Minimized(true)`.
+        match self.start_minimized_stage {
+            1 => {
+                self.start_minimized_stage = 2;
+                ctx.request_repaint();
+            }
+            2 => {
+                self.start_minimized_stage = 3;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                ctx.request_repaint_after(std::time::Duration::from_millis(60));
+            }
+            3 => {
+                self.start_minimized_stage = 0;
+                if ctx.input(|i| i.viewport().minimized) != Some(true) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                }
+            }
+            _ => {}
         }
         self.poll_background_tasks(ctx);
         if self.scanning_installed

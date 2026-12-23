@@ -1,10 +1,10 @@
 [Setup]
 AppName=Multi Verse RS
-AppVersion=2.1.9
+AppVersion=2.2.0
 DefaultDirName={autopf}\Multi Verse RS
 DefaultGroupName=Multi Verse RS
 OutputDir=..\dist\installer
-OutputBaseFilename=MultiVerseRS_v2.1.9_Setup
+OutputBaseFilename=MultiVerseRS_v2.2.0_Setup
 LicenseFile=..\LICENSE
 SetupIconFile=..\assets\icons\app_icon.ico
 UninstallDisplayIcon={app}\Multi Verse RS.exe

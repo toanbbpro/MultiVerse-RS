@@ -22,6 +22,9 @@ pub fn run_main_gui(
         .with_inner_size([1020.0, 700.0])
         .with_min_inner_size([840.0, 580.0])
         .with_decorations(false);
+    if start_minimized {
+        viewport = viewport.with_active(false);
+    }
 
     let icon_rgba = controller
         .app_brand_icon_path()
