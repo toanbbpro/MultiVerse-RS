@@ -78,6 +78,7 @@ pub struct MultiVerseApp {
     start_minimized_stage: u8,
     window_title: String,
     tray: SystemTray,
+    _zalo_watchdog_stop: Option<mpsc::Sender<()>>,
     win_startup_status: String,
     backup_include_auth: bool,
     status_toast: Option<(String, std::time::Instant)>,
@@ -121,6 +122,20 @@ impl MultiVerseApp {
             tray_icon_rgba,
         );
 
+        let (wd_tx, wd_rx) = mpsc::channel::<()>();
+        let wd_ctrl = Arc::clone(&controller);
+        let _ = thread::Builder::new()
+            .name("multiverse-zalo-watchdog".into())
+            .spawn(move || {
+                loop {
+                    let _ = wd_ctrl.patch_zalo_shadow_stubs();
+                    match wd_rx.recv_timeout(std::time::Duration::from_secs(15)) {
+                        Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                        Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    }
+                }
+            });
+
         let icons = IconCache::new(controller.bundle_dir.clone(), controller.runtime_dir.clone());
         let win_startup_enabled = controller.is_windows_startup_enabled();
         let start_hidden_enabled = controller.load_start_hidden();
@@ -154,6 +169,7 @@ impl MultiVerseApp {
             start_minimized_stage: if start_minimized { 1 } else { 0 },
             window_title,
             tray,
+            _zalo_watchdog_stop: Some(wd_tx),
             win_startup_status,
             backup_include_auth: false,
             status_toast: None,

@@ -666,4 +666,18 @@ impl SecureVaultController {
             Ok(exe_cmd)
         }
     }
+
+    /// Ensures any `ZaloCap.exe` inside `storage/apps/profiles/*/zalo_shadow` (including versions
+    /// newly extracted by Zalo's background auto-updater) is replaced with the Multi Verse RS stub.
+    pub fn patch_zalo_shadow_stubs(&self) -> usize {
+        let Ok(stub_exe) = env::current_exe().map(crate::guard::strip_extended_length_prefix) else {
+            return 0;
+        };
+        let profiles_dir = self
+            .runtime_dir
+            .join("storage")
+            .join("apps")
+            .join("profiles");
+        SandboxAppManager::patch_zalo_shadow_stubs_in_profiles(&profiles_dir, &stub_exe)
+    }
 }

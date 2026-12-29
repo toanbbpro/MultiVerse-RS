@@ -243,22 +243,92 @@ impl SandboxAppManager {
             .unwrap_or(false)
     }
 
-    fn sync_file_link_or_copy(src: &Path, dst: &Path) -> Result<(), String> {
-        if let Ok(src_meta) = fs::metadata(src) {
-            if let Ok(dst_meta) = fs::metadata(dst) {
-                let same_len = src_meta.len() == dst_meta.len();
-                let same_mtime = match (src_meta.modified(), dst_meta.modified()) {
-                    (Ok(a), Ok(b)) => a == b,
-                    _ => false,
-                };
-                if same_len && same_mtime {
-                    return Ok(());
-                }
-                // File changed; if locked by an already-running clone, keep the existing file.
-                if fs::remove_file(dst).is_err() {
-                    return Ok(());
+    fn files_match_size_and_mtime(a: &Path, b: &Path) -> bool {
+        let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) else {
+            return false;
+        };
+        if ma.len() != mb.len() {
+            return false;
+        }
+        match (ma.modified(), mb.modified()) {
+            (Ok(ta), Ok(tb)) => ta == tb,
+            _ => false,
+        }
+    }
+
+    /// Replaces a shadow `ZaloCap.exe` with the Multi Verse RS stub executable.
+    /// On Windows, if the real `ZaloCap.exe` is currently running and locked, renames it aside
+    /// to `ZaloCap.exe.old` (which Windows allows for running executables) and places the stub
+    /// at `ZaloCap.exe` so the very next respawn uses the quiet stub.
+    fn replace_zalocap_with_stub(stub_exe: &Path, dst: &Path) -> Result<bool, String> {
+        if Self::files_match_size_and_mtime(stub_exe, dst) {
+            return Ok(false);
+        }
+        if dst.exists() && fs::remove_file(dst).is_err() {
+            let old_path = dst.with_file_name("ZaloCap.exe.old");
+            let _ = fs::remove_file(&old_path);
+            if fs::rename(dst, &old_path).is_err() {
+                let alt_old = dst.with_file_name(format!("ZaloCap.exe.old.{}", std::process::id()));
+                let _ = fs::remove_file(&alt_old);
+                if fs::rename(dst, &alt_old).is_err() {
+                    return Ok(false);
                 }
             }
+        }
+        if let Some(parent) = dst.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        if fs::hard_link(stub_exe, dst).is_ok() {
+            return Ok(true);
+        }
+        fs::copy(stub_exe, dst)
+            .map(|_| true)
+            .map_err(|e| format!("Không thể thay thế ZaloCap stub {}: {}", dst.display(), e))
+    }
+
+    /// Scans all `profiles/*/zalo_shadow` directories and ensures every `ZaloCap.exe`
+    /// (including newly extracted versions from Zalo's own background auto-updater)
+    /// is replaced with the quiet Multi Verse RS stub.
+    pub fn patch_zalo_shadow_stubs_in_profiles(profiles_dir: &Path, stub_exe: &Path) -> usize {
+        if !profiles_dir.is_dir() || !stub_exe.is_file() {
+            return 0;
+        }
+        let mut patched = 0usize;
+        let Ok(profile_entries) = fs::read_dir(profiles_dir) else {
+            return 0;
+        };
+        for p_entry in profile_entries.flatten() {
+            let shadow_root = p_entry.path().join("zalo_shadow");
+            if !shadow_root.is_dir() {
+                continue;
+            }
+            for entry in WalkDir::new(&shadow_root).max_depth(5).into_iter().flatten() {
+                if !entry.file_type().is_file() {
+                    continue;
+                }
+                let path = entry.path();
+                let Some(fname) = path.file_name().and_then(|s| s.to_str()) else {
+                    continue;
+                };
+                if fname.eq_ignore_ascii_case("zalocap.exe") {
+                    if let Ok(true) = Self::replace_zalocap_with_stub(stub_exe, path) {
+                        patched += 1;
+                    }
+                } else if fname.to_ascii_lowercase().starts_with("zalocap.exe.old") {
+                    let _ = fs::remove_file(path);
+                }
+            }
+        }
+        patched
+    }
+
+    fn sync_file_link_or_copy(src: &Path, dst: &Path) -> Result<(), String> {
+        if Self::files_match_size_and_mtime(src, dst) {
+            return Ok(());
+        }
+        if dst.exists() && fs::remove_file(dst).is_err() {
+            // File changed; if locked by an already-running clone, keep the existing file.
+            return Ok(());
         }
         if let Some(parent) = dst.parent() {
             let _ = fs::create_dir_all(parent);
@@ -325,7 +395,7 @@ impl SandboxAppManager {
                     .map(|s| s.eq_ignore_ascii_case("zalocap.exe"))
                     .unwrap_or(false);
                 if is_zalocap {
-                    Self::sync_file_link_or_copy(&stub_exe, &dst_path)?;
+                    let _ = Self::replace_zalocap_with_stub(&stub_exe, &dst_path)?;
                 } else {
                     Self::sync_file_link_or_copy(src_path, &dst_path)?;
                 }
@@ -1014,5 +1084,25 @@ mod tests {
         fs::write(stale_dir.join("old.bin"), b"old").unwrap();
         let _ = mgr.prepare_zalo_shadow_exe("zalo", &zalo_exe).unwrap();
         assert!(!stale_dir.exists());
+
+        // Simulate Zalo self-updating inside zalo_shadow with a brand new version folder
+        // containing a real ZaloCap.exe, then verify patch_zalo_shadow_stubs_in_profiles fixes it.
+        let new_ver_capture = shadow_root
+            .join("Zalo-26.12.20")
+            .join("plugins")
+            .join("capture");
+        fs::create_dir_all(&new_ver_capture).unwrap();
+        let new_zalocap = new_ver_capture.join("ZaloCap.exe");
+        fs::write(&new_zalocap, b"real-updated-zalocap").unwrap();
+        let stub_file = tmp.path().join("stub_multiverse.exe");
+        fs::write(&stub_file, b"multiverse-stub-binary-bytes").unwrap();
+
+        let patched =
+            SandboxAppManager::patch_zalo_shadow_stubs_in_profiles(&mgr.profiles_dir, &stub_file);
+        assert!(patched >= 1);
+        assert_eq!(
+            fs::read(&new_zalocap).unwrap(),
+            b"multiverse-stub-binary-bytes"
+        );
     }
 }
